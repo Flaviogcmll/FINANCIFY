@@ -2,10 +2,41 @@
 // E o cartão de ASSINATURAS dos AJUSTES (a lista inteira, para editar).
 import { S } from '../store.js';
 import * as R from '../regras.js';
-import { esc, brl, fmtDM, thisMonth, MES3, valorCampo } from '../util.js';
+import { esc, brl, fmtDM, thisMonth, today, MES3, valorCampo } from '../util.js';
+import { ui } from '../store.js';
 
 const COBRA = [['MENSAL', 'TODO MÊS'], ...MES3.map((m, i) => [String(i + 1).padStart(2, '0'), 'SÓ EM ' + m])];
 const cobraNome = (c) => (COBRA.find(([v]) => v === c) || COBRA[0])[1];
+
+/* ───── consultor ───── */
+const aviso = (a) => `<li class="aviso-c ${a.nivel}"><b>${esc(a.titulo)}</b><span>${esc(a.texto)}</span></li>`;
+export const avisosDeHoje = () => R.consultor(S.d, today(), S.d.ajustes.consultorOff || [], S._epoch);
+/** cartão do MÊS (só no mês de hoje): os 3 avisos mais importantes; recolhe (lembrado em financas-ui:consultor) */
+export function consultorCard(m) {
+  if (m !== thisMonth()) return '';
+  const lista = avisosDeHoje();
+  if (!lista.length) return '';
+  const top = lista.filter((a) => a.nivel !== 'ok').slice(0, 3);
+  const mostrar = top.length ? top : lista.slice(0, 1);
+  return `<details class="card consultor" ${ui.get('consultor', true) ? 'open' : ''} data-ui="consultor">
+    <summary class="card-h"><h2>CONSULTOR</h2><span class="muted">${top.length ? `${top.length} ${top.length === 1 ? 'aviso' : 'avisos'}` : 'tudo em ordem'}</span></summary>
+    <ul class="avisos">${mostrar.map(aviso).join('')}</ul>
+    ${lista.length > mostrar.length ? '<a class="dica mais-av" href="#metas">ver todos os avisos em METAS →</a>' : ''}
+  </details>`;
+}
+/** lista completa (aba METAS) */
+export function consultorLista() {
+  const lista = avisosDeHoje();
+  return `<section class="card consultor"><header class="card-h"><h2>CONSULTOR</h2><span class="muted">avisos de hoje</span></header>
+    ${lista.length ? `<ul class="avisos">${lista.map(aviso).join('')}</ul>` : '<p class="vazio">Sem avisos por enquanto (o consultor precisa de 2 meses de histórico).</p>'}
+    <p class="dica">Regras fixas, calculadas no aparelho. Dá para desligar cada aviso em AJUSTES. Não é recomendação de investimento.</p></section>`;
+}
+export function consultorAjustes() {
+  const off = new Set(S.d.ajustes.consultorOff || []);
+  return `<section class="card"><header class="card-h"><h2>CONSULTOR · AVISOS</h2></header>
+    ${Object.entries(R.AVISOS).map(([id, nome]) => `<label class="check"><input type="checkbox" data-aviso="${id}" ${off.has(id) ? '' : 'checked'}> ${esc(nome)}</label>`).join('')}
+  </section>`;
+}
 
 export function assinCard(m) {
   const d = S.d, lista = R.assinaturasDoMes(d, m), hoje = thisMonth();

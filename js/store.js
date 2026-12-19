@@ -31,6 +31,7 @@ export function carregar() {
 let timer = 0;
 /** grava ~0,4 s depois (agrupa cliques seguidos) */
 export function salvar() {
+  if (S.d) S.d.mod = Date.now(); /* hora da última mudança: decide quem vence quando celular e PC mudaram juntos */
   status.salvando = true;
   clearTimeout(timer);
   timer = setTimeout(gravarJa, 400);

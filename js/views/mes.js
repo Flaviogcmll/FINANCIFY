@@ -4,7 +4,7 @@ import * as R from '../regras.js';
 import { esc, brl, nomeMes, addMes, thisMonth, fmtDM, pct, valorCampo } from '../util.js';
 import { seg, barra } from '../ui.js';
 import { TIPOS } from '../padrao.js';
-import { assinCard, receberCard, notasCard } from './extras.js';
+import { assinCard, receberCard, notasCard, consultorCard } from './extras.js';
 
 const ORDENS = [{ v: 'ordem', label: 'ORDEM' }, { v: 'valor', label: 'MAIOR' }, { v: 'cat', label: 'CATEGORIA' }];
 
@@ -133,6 +133,7 @@ export function renderMes(m) {
   const d = S.d, r = R.resumoMes(d, m, S._epoch);
   const naoClass = r.semCat ? `<p class="aviso">${r.semCat} gasto${r.semCat > 1 ? 's' : ''} sem categoria. Toque em <b>? CATEGORIA</b> para ensinar o app.</p>` : '';
   return `${mesNav(m)}
+  ${consultorCard(m)}
   <div class="tela-mes">
     <div class="col-a">${formLancar(m, d)}${naoClass}${lista(m, d)}</div>
     <div class="col-b">${resumo(m, d, r)}${banco(m, r)}${assinCard(m)}${receberCard(m)}${catsCard('ONDE O DINHEIRO FOI', r.gastoCat, r.saiu)}${catsCard('DE ONDE VEIO', r.ganhoCat, r.entrou, 'ganho')}${notasCard(m)}</div>

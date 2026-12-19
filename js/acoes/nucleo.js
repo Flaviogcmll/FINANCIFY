@@ -54,6 +54,8 @@ const MIGRACOES = [
     if (!Array.isArray(d.metas)) d.metas = metasPadrao();
     d.assin ||= []; d.assinIgnorar ||= []; d.receber ||= []; d.notas ||= {};
   }],
+  /* rodada 4: avisos do consultor que o dono desligou */
+  ['m3-consultor', (d) => { d.ajustes.consultorOff ||= []; }],
 ];
 /** roda as migrações que faltam. Devolve os nomes das que rodaram. */
 export function migrar(d) {

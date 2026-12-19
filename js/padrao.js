@@ -43,7 +43,7 @@ export const DIC_GANHO = lista(R);
 export function dadosNovos(inicio) {
   return {
     app: 'financas', v: 1, migracoes: [],
-    ajustes: { inicio, saldoInicial: 0 },
+    ajustes: { inicio, saldoInicial: 0, consultorOff: [] },
     cats: { gasto: [...CATS_GASTO], ganho: [...CATS_GANHO] },
     dic: { gasto: DIC_GASTO.map((x) => ({ ...x })), ganho: DIC_GANHO.map((x) => ({ ...x })) },
     lanc: [],

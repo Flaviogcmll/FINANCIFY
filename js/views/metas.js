@@ -3,6 +3,7 @@ import { S } from '../store.js';
 import * as R from '../regras.js';
 import { esc, brl, mes3, thisMonth, valorCampo } from '../util.js';
 import { seg } from '../ui.js';
+import { consultorLista } from './extras.js';
 
 /** mostra um número na unidade da meta */
 export function fmtUn(v, un) {
@@ -44,6 +45,8 @@ export function renderMetas() {
   const batidas = d.metas.filter((m) => R.avaliarMeta(d, m, j).n === 4).length;
   return `<div class="nav-per"><h1>METAS</h1><span class="muted">${batidas} de ${d.metas.length} batidas</span></div>
   <p class="dica">Calculadas com os últimos 12 meses (${mes3(j.de)}/${j.de.slice(2, 4)} a ${mes3(j.ate)}/${j.ate.slice(2, 4)}, ${j.ativos} com movimento) · gasto médio ${brl(j.gastoMedio)}/mês · guardado ${brl(j.sobra)}.</p>
+  ${consultorLista()}
+  <h2 class="sub metas-t">AS METAS</h2>
   <div class="metas">${d.metas.map((m, i) => cartao(d, m, j, i, d.metas.length)).join('') || '<p class="vazio">Nenhuma meta.</p>'}</div>
   <div class="actions left"><button class="btn pri" data-act="meta-editar" data-id="">+ NOVA META</button></div>`;
 }

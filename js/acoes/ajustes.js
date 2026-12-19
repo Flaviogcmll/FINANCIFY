@@ -11,6 +11,15 @@ export function setComeco(inicio, saldoInicial) {
   });
 }
 
+/** liga ou desliga um aviso do consultor */
+export function setAviso(id, ligado) {
+  return commit(ligado ? 'aviso ligado' : 'aviso desligado', (d) => {
+    const off = new Set(d.ajustes.consultorOff || []);
+    if (ligado) off.delete(id); else off.add(id);
+    d.ajustes.consultorOff = [...off];
+  });
+}
+
 export function addCat(lado, nome) {
   const n = String(nome || '').replace(/\s+/g, ' ').trim().toUpperCase();
   if (!n) return false;

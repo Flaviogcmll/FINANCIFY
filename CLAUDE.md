@@ -21,7 +21,7 @@ Substitui a planilha de Excel do dono (um bloco por mês, uma aba por ano). Visu
 5. No fim de cada resposta: o que mudou, o que NÃO foi testado, próximos passos.
 6. Arte, fontes e sons: só original, CC0 ou CC-BY/OFL com crédito em `CREDITOS.txt`.
 7. Arquivo novo usado pelo app → entra na lista do `sw.js` e a versão `V` do cache muda.
-8. Branches: a decidir com o dono depois que existir uma versão no ar (até lá, direto na `main`).
+8. Branches: a decidir com o dono depois que existir uma versão no ar (até lá, direto na `main`). Com o Pages ligado, `main` = app no ar.
 
 ## Dados do dono (o mais importante)
 - A planilha do dono, extratos, faturas, backups e números reais NUNCA entram no repositório,
@@ -43,11 +43,16 @@ Substitui a planilha de Excel do dono (um bloco por mês, uma aba por ano). Visu
   à mão = saldo do banco do mês anterior; todas as linhas do mês contam (a planilha pulava algumas); parcelas que faltam só nos meses
   futuros. Arquivo com `dicPlanilha: true` → ao importar, as palavras genéricas entram junto (`backup.js`). Conferir rodando o app.
 - Consultor financeiro: regras fixas dentro do app, offline (rodada 4) + análise do Claude no chat quando o dono pedir.
-- Publicação: decidir depois.
+- Publicação (rodada 4): repositório PÚBLICO + GitHub Pages em `https://flaviogcmll.github.io/financas/` (mesmo endereço do GAMIFY).
 - Rodada 3: METAS numa aba própria (11 da planilha, editáveis), calculadas com os ÚLTIMOS 12 MESES (`R.janela`);
   assinaturas sugeridas pelo histórico (mesmo nome em 3+ dos últimos 6 meses, até 1×/mês) com LANÇAR de um toque;
   A RECEBER numa lista única (aparece no mês do vencimento; atrasado aparece no mês de hoje; RECEBI = ganho);
   anotações do mês (`d.notas`). Metas de começo no repositório são GENÉRICAS (as do dono vêm no arquivo da planilha).
+- Rodada 4: CONSULTOR = regras fixas no aparelho (`R.consultor`), cartão no topo do MÊS de hoje (3 avisos, recolhe) + lista em METAS;
+  cada aviso desliga em AJUSTES (`d.ajustes.consultorOff`). Nenhuma janela pula ao abrir.
+  DRIVE = igual ao GAMIFY (`drive.appdata`, arquivo `financas-dados.json`); usa o ID do GAMIFY se o do FINANÇAS estiver vazio
+  (mesmo endereço → mesmo localStorage; chaves `gamify-ui:gclient`). Os dois mudaram: vale o `d.mod` mais novo e o outro vira
+  cópia (`financas-bak:antes-nuvem-*` / `antes-drive-perdeu-*`). Aparelho novo/vazio: baixa sem perguntar.
 
 ## Mapa do código (`js/`)
 - `app.js` — abre o app, rotas `#mes/AAAA-MM` · `#ano/AAAA` · `#ajustes`, cliques (`data-act` → `ACTIONS`), formulários (`data-form` → `FORMS`),
@@ -58,12 +63,14 @@ Substitui a planilha de Excel do dono (um bloco por mês, uma aba por ano). Visu
   `metas.js`: metas, assinaturas, a receber, anotações.
   `nucleo.js`: `commit(label, fn)`, desfazer/refazer, `MIGRACOES` (nome registrado em `d.migracoes`).
 - `regras.js` — porta da frente das regras PURAS (`js/regras/`: base → busca → metas; metas = `CALCS`, `janela`, `avaliarMeta`,
-  `assinaturasDoMes`, `sugestoesAssinatura`, `custoFixo`, `receberDoMes`): `classificar` (palavra inteira; `PALAVRA*` = começo de palavra),
+  `assinaturasDoMes`, `sugestoesAssinatura`, `custoFixo`, `receberDoMes`; consultor = `consultor(d, hoje, off)`, `AVISOS`): `classificar` (palavra inteira; `PALAVRA*` = começo de palavra),
   `resumos` (todos os meses numa passada, cache por `S._epoch`), `resumoMes`, `resumoAno`, parcelas que ainda vêm; `buscar` (filtros da BUSCA).
 - `views/` — `mes.js` (lançar, lista, resumo, banco, categorias, janelas de editar/categoria), `ano.js` (PAINEL + 12 meses em cartões ou TABELA
   `financas-ui:ano-vista`), `metas.js` (aba METAS + janela de editar), `extras.js` (cartões ASSINATURAS / A RECEBER / ANOTAÇÕES do MÊS e a lista de assinaturas dos AJUSTES),
-  `ajustes.js` (+ boas-vindas), `busca.js` (janela da lupa ⌕ / Ctrl+K / "/"; filtros em `financas-ui:busca`;
+  `ajustes.js` (+ boas-vindas e cartão do Drive), `busca.js` (janela da lupa ⌕ / Ctrl+K / "/"; filtros em `financas-ui:busca`;
   só redesenha os resultados quando os filtros mudam de verdade — senão o toque no resultado se perde).
+- `drive.js` — Google Drive: `sincronizar()`, `sincronizarLogo()` (20 s depois de cada commit), `ligarDrive()` (ao abrir, ao sair/voltar,
+  1º toque reconecta). Preferências em `financas-ui:g*` (ID, chave de 1 h, conta, último sync). `store.salvar()` grava `d.mod` (hora da mudança).
 - `ui.js` — janela (`openModal`, `escolher`, `ask`), avisos (`toast`), peças (`seg`, `barra`). `util.js` — datas, meses, dinheiro (`parseValor`, `brl`), `norm`.
 - `padrao.js` — categorias, tipos e dicionário GENÉRICO de começo (nada pessoal). `backup.js` — baixar/importar/restaurar.
 - Outros dados: `metas[{id,nome,porque,calc,dir,marcos[4],valor?}]` (marcos na unidade do `CALCS[calc].un`: meses · % 0–100 · centavos · número),
@@ -75,12 +82,14 @@ Substitui a planilha de Excel do dono (um bloco por mês, uma aba por ano). Visu
 python3 -m http.server 8080
 node tools/teste-regras.mjs                  # contas puras
 node tools/teste-fumaca.js [pasta-das-fotos] # app inteiro no Playwright, 390 px e 1366 px, data congelada
+node tools/teste-drive.js                    # Drive com Google SIMULADO (2 aparelhos, conflito, aparelho novo)
 python3 -I tools/importar_planilha.py PLANILHA.xlsx SAIDA.json --hoje AAAA-MM-DD  # saída FORA do repositório
 ```
 Abrir `http://localhost:8080` (data congelada: `?d=AAAA-MM-DD`). Checar sintaxe: `node --check js/arquivo.js`.
 O service worker não liga em `localhost` (para não atrapalhar os testes).
 
 ## Versões
+- 1.3 — CONSULTOR (9 avisos, cartão no MÊS, lista em METAS, liga/desliga em AJUSTES), GOOGLE DRIVE (selo no topo, BAIXAR DO DRIVE na tela vazia); migração `m3-consultor`.
 - 1.2 — aba METAS, assinaturas (sugestão pelo histórico + LANÇAR), A RECEBER, anotações do mês; migração `m2-metas-assin-receber`; o conversor traz as metas da planilha.
 - 1.1 — importar a planilha (`tools/importar_planilha.py`), PAINEL e TABELA na tela ANO, BUSCA (⌕), "tentar de novo nos OUTROS" em AJUSTES.
 - 1.0 — esqueleto (commit/desfazer/migrações/backup/offline), telas MÊS, ANO e AJUSTES, parcelas, categoria que aprende, conferência com o banco.

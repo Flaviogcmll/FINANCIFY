@@ -57,4 +57,21 @@ eq(R.sugestoesAssinatura(d, '2026-06').length, 0, 'depois de virar assinatura, s
 eq(R.custoFixo(d), 9900 + 10000, 'custo fixo = mensal + anual ÷ 12');
 eq(R.assinaturasDoMes(d, '2026-05').map((x) => !!x.lancada), [true], 'maio: só a mensal, já lançada');
 eq(R.assinaturasDoMes(d, '2026-03').length, 2, 'março: mensal + a anual');
+console.log('consultor');
+const c = dadosNovos('2025-01');
+for (let i = 0; i < 12; i++) {
+  const m = addMes('2025-01', i);
+  c.lanc.push({ id: 'g' + i, mes: m, lado: 'ganho', nome: 'PROJETO', valor: 300000, cat: 'PROJETOS' });
+  c.lanc.push({ id: 's' + i, mes: m, lado: 'gasto', nome: 'MERCADO', valor: 200000, cat: 'CASA & MERCADO', tipo: 'NEC', pg: 'D' });
+}
+c.lanc.push({ id: 'x1', mes: '2026-01', lado: 'gasto', nome: 'MERCADO', valor: 150000, cat: 'CASA & MERCADO', tipo: 'NEC', pg: 'D' });
+c.lanc.push({ id: 'x2', mes: '2026-01', lado: 'gasto', nome: 'IFOOD', valor: 60000, cat: 'COMIDA FORA', tipo: 'BES', pg: 'C' });
+const av = R.consultor(c, '2026-01-10');
+const ids = av.map((a) => a.id);
+eq(av[0].id, 'ritmo', 'o mais grave vem primeiro (passou do gasto médio)');
+eq(av[0].nivel, 'ruim', 'gastou R$ 2.100 com média de R$ 2.000 = ruim');
+eq(ids.includes('besteira'), true, 'besteira 29% → aviso');
+eq(ids.includes('categoria'), false, 'categoria sem média anterior (COMIDA FORA) não vira aviso');
+eq(R.consultor(c, '2026-01-10', ['ritmo', 'besteira']).some((a) => a.id === 'ritmo' || a.id === 'besteira'), false, 'aviso desligado não aparece');
+eq(R.consultor(dadosNovos('2026-01'), '2026-01-10').length, 0, 'sem histórico: nenhum aviso');
 console.log(f ? `\n${f} FALHA(S)` : '\nTUDO OK'); process.exit(f ? 1 : 0);

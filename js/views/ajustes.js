@@ -2,9 +2,10 @@
 import { S, chavesBackup, lerBackup, ui } from '../store.js';
 import { esc, brl, valorCampo, thisMonth, nomeMes, norm } from '../util.js';
 import { seg } from '../ui.js';
-import { assinAjustes } from './extras.js';
+import { assinAjustes, consultorAjustes } from './extras.js';
+import { clientId, driveOn, driveEstado } from '../drive.js';
 
-export const VERSAO = '1.2';
+export const VERSAO = '1.3';
 
 function cats(lado, titulo) {
   const d = S.d;
@@ -36,6 +37,22 @@ function dicionario() {
     <div class="dic">${Object.entries(porCat).sort().map(([c, ps]) => `<div class="dic-cat"><b>${esc(c)}</b><div class="chips">${ps.sort().map((p) =>
       `<span class="chip">${esc(p)}<button class="x" data-act="pal-del" data-lado="${lado}" data-p="${esc(p)}" aria-label="apagar ${esc(p)}">×</button></span>`).join('')}</div></div>`).join('') || '<p class="vazio">Nenhuma palavra.</p>'}</div>
     <div class="actions"><button class="btn sm" data-act="reclass" data-modo="vazios">ARRUMAR OS SEM CATEGORIA</button><button class="btn sm" data-act="reclass" data-modo="outros">TENTAR DE NOVO NOS "OUTROS" · ${d.lanc.filter((l) => l.cat === 'OUTROS').length}</button></div>
+  </section>`;
+}
+
+function driveCard() {
+  const id = clientId(), on = driveOn(), st = driveEstado();
+  const em = st.em ? new Date(st.em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+  return `<section class="card">
+    <header class="card-h"><h2>☁ GOOGLE DRIVE</h2><span class="muted">${on ? 'conectado' + (em ? ' · última vez ' + em : '') : id ? 'pronto para entrar' : 'falta o ID de acesso'}</span></header>
+    <p class="dica">Sincroniza celular e PC. O app só enxerga o próprio arquivo escondido no seu Drive.</p>
+    <form class="row" data-form="drive-id" autocomplete="off"><input class="inp grow" name="id" value="${esc(id)}" placeholder="ID de acesso do Google (…apps.googleusercontent.com)" aria-label="ID de acesso do Google"><button class="btn sm" type="submit">SALVAR ID</button></form>
+    <div class="actions left">
+      <button class="btn pri" data-act="drive-sync" ${id ? '' : 'disabled'}>☁ ${on ? 'SINCRONIZAR AGORA' : 'ENTRAR E SINCRONIZAR'}</button>
+      ${on ? '<button class="btn sm ghost" data-act="drive-sair">DESCONECTAR</button>' : ''}
+    </div>
+    ${st.estado === 'erro' ? `<p class="st ruim">${esc(st.erroMsg)}</p>` : ''}
+    <p class="dica">Usa o mesmo ID do GAMIFY (se ele estiver neste navegador, já aparece aqui). Celular e PC mudaram juntos: fica a versão mais nova e a outra vai para as CÓPIAS AUTOMÁTICAS.</p>
   </section>`;
 }
 
@@ -77,6 +94,7 @@ export function renderAjustes() {
       ${cats('gasto', 'DE GASTO')}${cats('ganho', 'DE GANHO')}
       <p class="dica">Apagar uma categoria manda os lançamentos dela para OUTROS.</p>
     </section>
+    ${driveCard()}
     <section class="card">
       <header class="card-h"><h2>BACKUP</h2></header>
       <p class="dica">Seus dados ficam só neste aparelho. Baixe um backup de vez em quando.</p>
@@ -90,6 +108,7 @@ export function renderAjustes() {
   </div>
   <div class="col-b">
     ${assinAjustes()}
+    ${consultorAjustes()}
     ${dicionario()}
     <section class="card">
       <header class="card-h"><h2>SOBRE</h2></header>
@@ -113,5 +132,10 @@ export function renderBoasVindas() {
       <button class="btn pri cheio" type="submit">▸ COMEÇAR</button>
     </form>
     <div class="actions"><label class="btn">IMPORTAR BACKUP<input type="file" accept=".json,application/json" data-act-change="importar" hidden></label></div>
+    <section class="card drive-bv">
+      <p class="dica">Já usa o FINANÇAS em outro aparelho? Traga tudo do seu Google Drive:</p>
+      <form class="row" data-form="drive-id" autocomplete="off"><input class="inp grow" name="id" value="${esc(clientId())}" placeholder="ID de acesso do Google" aria-label="ID de acesso do Google"><button class="btn sm" type="submit">SALVAR ID</button></form>
+      <button class="btn cheio" data-act="drive-sync" ${clientId() ? '' : 'disabled'}>☁ BAIXAR DO DRIVE</button>
+    </section>
   </div>`;
 }

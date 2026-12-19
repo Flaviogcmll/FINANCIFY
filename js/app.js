@@ -13,6 +13,7 @@ import { janelaBusca, resultadosBusca } from './views/busca.js';
 import { renderMetas, janelaMeta } from './views/metas.js';
 import { janelaAssin } from './views/extras.js';
 import { baixar, importarArquivo, restaurar } from './backup.js';
+import { sincronizar, sincronizarLogo, ligarDrive, onDrive, driveOn, driveEstado, desconectar, salvarId } from './drive.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const ABAS = [
@@ -44,12 +45,20 @@ function topo() {
   const u = A.undoState();
   $('#top').innerHTML = `<a class="logo" href="#mes">FINANÇAS</a>
     <span class="selo ${status.erro ? 'bad' : ''}" title="${esc(status.erro || 'salvo neste aparelho')}">${status.erro ? '⚠ NÃO SALVOU' : status.salvando ? 'SALVANDO…' : '● SALVO'}</span>
+    ${driveOn() ? seloDrive() : ''}
     <span class="top-acts">
       ${S.d ? '<button class="btn sm ico" data-act="busca" title="buscar lançamentos (Ctrl+K)" aria-label="buscar">⌕</button>' : ''}
       <button class="btn sm ico" data-act="desfazer" ${u.undo ? '' : 'disabled'} title="desfazer ${esc(u.prox)} (Ctrl+Z)" aria-label="desfazer">↩</button>
       <button class="btn sm ico" data-act="refazer" ${u.redo ? '' : 'disabled'} title="refazer ${esc(u.proxRedo)} (Ctrl+Y)" aria-label="refazer">↪</button>
       <button class="btn sm ico" data-act="tema-troca" title="dia / noite" aria-label="trocar dia e noite">${document.documentElement.dataset.mode === 'night' ? '☾' : '☀'}</button>
     </span>`;
+}
+function seloDrive() {
+  const { estado, erroMsg, em } = driveEstado();
+  const hm = em ? new Date(em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '';
+  const txt = estado === 'sync' ? '☁ ⟳' : estado === 'login' ? '☁ TOQUE' : estado === 'erro' ? '☁ ⚠' : `☁ ${hm ? '✓ ' + hm : ''}`;
+  const dica = estado === 'login' ? 'O Google pede para confirmar a cada 1 hora: toque em qualquer lugar do app.' : estado === 'erro' ? erroMsg : 'Google Drive: toque para sincronizar agora';
+  return `<button class="selo drive ${estado}" data-act="drive-sync" title="${esc(dica)}">${txt}</button>`;
 }
 function abas(r) {
   const href = (a) => (a.id === 'mes' && r.aba === 'ano' ? `#mes/${r.arg}-${thisMonth().slice(5)}` : a.id === 'ano' && r.aba === 'mes' ? `#ano/${r.arg.slice(0, 4)}` : `#${a.id}`);
@@ -105,6 +114,8 @@ const ACTIONS = {
   refazer() { const l = A.refazer(); if (l) toast(`↪ refeito: ${esc(l)}`); },
   'tema-troca'() { setTema(document.documentElement.dataset.mode === 'night' ? 'dia' : 'noite'); },
   fechar() { closeModal(); },
+  'drive-sync'() { sincronizar({ interativo: true, depois: render }).then(() => render()); },
+  async 'drive-sair'() { if (await ask('DESCONECTAR DO DRIVE?', 'Os dados continuam neste aparelho e no Drive. Só para de sincronizar aqui.', 'DESCONECTAR')) { desconectar(); render(); } },
   busca() { if (S.d) openModal(janelaBusca(), { largo: true }); },
   'busca-limpa'() { ui.set('busca', {}); ACTIONS.busca(); },
   'busca-abrir'(el) {
@@ -193,6 +204,7 @@ const ACTIONS = {
 
 /* ───── formulários ───── */
 const FORMS = {
+  'drive-id'(f) { salvarId(f.id); toast('ID salvo', 'good'); render(); },
   busca() { /* a busca filtra enquanto digita: o Enter não faz nada */ },
   lancar(f, form) {
     const lado = ladoDoForm(form), valor = parseValor(f.valor);
@@ -325,6 +337,7 @@ document.addEventListener('change', async (e) => {
   const form = t.closest('form');
   if (t.name === 'lado' && form) ladoDoForm(form);
   if (t.dataset.nota) { A.setNota(t.dataset.nota, t.value); return; }
+  if (t.dataset.aviso) { A.setAviso(t.dataset.aviso, t.checked); return; }
   if (t.closest('[data-act-change="tema"]') && t.name === 'tema') setTema(t.value);
   if (t.dataset.actChange === 'importar' && t.files?.[0]) {
     const temDados = !!S.d?.lanc?.length;
@@ -371,8 +384,10 @@ function startup() {
     if (rodou.length) gravarJa();
     copiaDoDia();
   }
-  A.onMudou(() => render());
+  A.onMudou(() => { render(); sincronizarLogo(render); });
   onStatus(() => topo());
+  onDrive(() => topo());
+  ligarDrive(render);
   render();
   if (status.erro) toast(esc(status.erro), 'bad');
   /* troca o tema automático na virada das 6 h / 18 h sem recarregar */
