@@ -1,4 +1,4 @@
-CRÉDITOS — FINANÇAS
+CRÉDITOS — FINANCIFY
 
 Fonte dos títulos: Jersey 10
   Copyright 2023 The Soft Type Project Authors (https://github.com/scfried/soft-type-jersey)

@@ -1,6 +1,6 @@
-// FINANÇAS — modo offline. Guarda os ARQUIVOS do app no aparelho: abre sem internet. Os DADOS não passam por aqui.
+// FINANCIFY — modo offline. Guarda os ARQUIVOS do app no aparelho: abre sem internet. Os DADOS não passam por aqui.
 // Arquivo novo usado pelo app → entra na lista ARQ e a versão V muda.
-const V = 'financas-v1-3';
+const V = 'financas-v1-3-1';
 const ARQ = ['./', 'index.html', 'manifest.json', 'css/app.css',
   'js/app.js', 'js/util.js', 'js/store.js', 'js/padrao.js', 'js/ui.js', 'js/backup.js', 'js/drive.js',
   'js/regras.js', 'js/regras/base.js', 'js/regras/busca.js', 'js/regras/metas.js', 'js/regras/consultor.js',

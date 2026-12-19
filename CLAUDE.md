@@ -1,6 +1,8 @@
-# FINANÇAS — guia rápido para quem for mexer no código
+# FINANCIFY — guia rápido para quem for mexer no código
 
-App de controle financeiro pessoal, irmão do GAMIFY (mesmo dono, mesmo jeito de construir).
+App de controle financeiro pessoal, irmão do GAMIFY (mesmo dono, mesmo jeito de construir). Nome na tela: FINANCIFY
+(antes FINANÇAS). As chaves internas continuam `financas` (`financas:dados`, `financas-ui:*`, `financas-bak:*`, `app: 'financas'`,
+`financas-dados.json` no Drive): NÃO renomear, senão os dados salvos e o Drive do dono se perdem.
 Substitui a planilha de Excel do dono (um bloco por mês, uma aba por ano). Visual igual ao GAMIFY, sem gamificação.
 
 **Leia antes de tudo `LICOES_DO_GAMIFY.md`**: o que deu certo e errado no app irmão (estrutura, dados, Drive, testes, velocidade).
@@ -89,6 +91,7 @@ Abrir `http://localhost:8080` (data congelada: `?d=AAAA-MM-DD`). Checar sintaxe:
 O service worker não liga em `localhost` (para não atrapalhar os testes).
 
 ## Versões
+- 1.3.1 — o nome na tela virou FINANCIFY (título, logo, ícone da tela inicial); chaves internas iguais.
 - 1.3 — CONSULTOR (9 avisos, cartão no MÊS, lista em METAS, liga/desliga em AJUSTES), GOOGLE DRIVE (selo no topo, BAIXAR DO DRIVE na tela vazia); migração `m3-consultor`.
 - 1.2 — aba METAS, assinaturas (sugestão pelo histórico + LANÇAR), A RECEBER, anotações do mês; migração `m2-metas-assin-receber`; o conversor traz as metas da planilha.
 - 1.1 — importar a planilha (`tools/importar_planilha.py`), PAINEL e TABELA na tela ANO, BUSCA (⌕), "tentar de novo nos OUTROS" em AJUSTES.

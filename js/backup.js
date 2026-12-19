@@ -7,8 +7,8 @@ import { DIC_GASTO, DIC_GANHO } from './padrao.js';
 
 /** o arquivo é um JSON com { app: 'financas', ... }. Devolve o erro em português ou '' se está bom. */
 export function validar(d) {
-  if (!d || typeof d !== 'object') return 'O arquivo não é um backup do FINANÇAS.';
-  if (d.app !== 'financas') return 'Este arquivo não é um backup do FINANÇAS.';
+  if (!d || typeof d !== 'object') return 'O arquivo não é um backup do FINANCIFY.';
+  if (d.app !== 'financas') return 'Este arquivo não é um backup do FINANCIFY.';
   if (!Array.isArray(d.lanc) || !d.ajustes || !d.cats) return 'O backup está incompleto.';
   return '';
 }

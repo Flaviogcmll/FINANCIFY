@@ -5,7 +5,7 @@ import { seg } from '../ui.js';
 import { assinAjustes, consultorAjustes } from './extras.js';
 import { clientId, driveOn, driveEstado } from '../drive.js';
 
-export const VERSAO = '1.3';
+export const VERSAO = '1.3.1';
 
 function cats(lado, titulo) {
   const d = S.d;
@@ -112,7 +112,7 @@ export function renderAjustes() {
     ${dicionario()}
     <section class="card">
       <header class="card-h"><h2>SOBRE</h2></header>
-      <p class="dica">FINANÇAS ${VERSAO} · ${d.lanc.length} lançamentos desde ${esc(nomeMes(a.inicio))} · começou com ${brl(a.saldoInicial)}.</p>
+      <p class="dica">FINANCIFY ${VERSAO} · ${d.lanc.length} lançamentos desde ${esc(nomeMes(a.inicio))} · começou com ${brl(a.saldoInicial)}.</p>
       <p class="dica">Fonte dos títulos: Jersey 10 (SIL OFL 1.1). Créditos em CREDITOS.txt.</p>
       <div class="actions left"><button class="btn sm danger" data-act="apagar-tudo">APAGAR TUDO DESTE APARELHO</button></div>
     </section>
@@ -123,7 +123,7 @@ export function renderAjustes() {
 /** aparelho vazio: começar do zero ou importar um backup */
 export function renderBoasVindas() {
   return `<div class="boas">
-    <h1 class="logo-g">FINANÇAS</h1>
+    <h1 class="logo-g">FINANCIFY</h1>
     <p class="muted">O caderninho do dinheiro: o mês, o ano e para onde foi cada real.</p>
     <form class="card" data-form="comecar" autocomplete="off">
       <header class="card-h"><h2>COMEÇAR</h2></header>
@@ -133,7 +133,7 @@ export function renderBoasVindas() {
     </form>
     <div class="actions"><label class="btn">IMPORTAR BACKUP<input type="file" accept=".json,application/json" data-act-change="importar" hidden></label></div>
     <section class="card drive-bv">
-      <p class="dica">Já usa o FINANÇAS em outro aparelho? Traga tudo do seu Google Drive:</p>
+      <p class="dica">Já usa o FINANCIFY em outro aparelho? Traga tudo do seu Google Drive:</p>
       <form class="row" data-form="drive-id" autocomplete="off"><input class="inp grow" name="id" value="${esc(clientId())}" placeholder="ID de acesso do Google" aria-label="ID de acesso do Google"><button class="btn sm" type="submit">SALVAR ID</button></form>
       <button class="btn cheio" data-act="drive-sync" ${clientId() ? '' : 'disabled'}>☁ BAIXAR DO DRIVE</button>
     </section>

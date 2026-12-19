@@ -43,7 +43,7 @@ function aplicarTema() {
 /* ───── cabeçalho, abas, barra de baixo ───── */
 function topo() {
   const u = A.undoState();
-  $('#top').innerHTML = `<a class="logo" href="#mes">FINANÇAS</a>
+  $('#top').innerHTML = `<a class="logo" href="#mes">FINANCIFY</a>
     <span class="selo ${status.erro ? 'bad' : ''}" title="${esc(status.erro || 'salvo neste aparelho')}">${status.erro ? '⚠ NÃO SALVOU' : status.salvando ? 'SALVANDO…' : '● SALVO'}</span>
     ${driveOn() ? seloDrive() : ''}
     <span class="top-acts">
