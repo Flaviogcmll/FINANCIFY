@@ -11,7 +11,7 @@ Substitui a planilha de Excel do dono (um bloco por mês, uma aba por ano). Visu
 - Dados no `localStorage`/IndexedDB do aparelho + sincronização com o Google Drive do dono
   (pode reaproveitar o jeito do GAMIFY: `drive.js` e `backup.js` de lá são do mesmo dono).
 - Toda mudança de dados passa por um lugar só (`commit()`), com desfazer/refazer.
-- Publicação: a decidir com o dono (o repositório é PRIVADO; GitHub Pages em repositório privado precisa de plano pago).
+- Publicação: repositório PÚBLICO `Flaviogcmll/FINANCIFY` (era `financas`) + GitHub Pages em https://flaviogcmll.github.io/FINANCIFY/ (a `main` é o app no ar).
 
 ## Regras de trabalho (do dono)
 1. Mostrar um PLANO antes de cada rodada e perguntar com alternativas de múltipla escolha.
@@ -43,7 +43,7 @@ Substitui a planilha de Excel do dono (um bloco por mês, uma aba por ano). Visu
   à mão = saldo do banco do mês anterior; todas as linhas do mês contam (a planilha pulava algumas); parcelas que faltam só nos meses
   futuros. Arquivo com `dicPlanilha: true` → ao importar, as palavras genéricas entram junto (`backup.js`). Conferir rodando o app.
 - Consultor financeiro: regras fixas dentro do app, offline (rodada 4) + análise do Claude no chat quando o dono pedir.
-- Publicação (rodada 4): repositório PÚBLICO + GitHub Pages em `https://flaviogcmll.github.io/financas/` (mesmo endereço do GAMIFY).
+- Publicação (rodada 4): repositório PÚBLICO + GitHub Pages em `https://flaviogcmll.github.io/FINANCIFY/` (mesmo endereço do GAMIFY: `flaviogcmll.github.io`).
 - Rodada 3: METAS numa aba própria (11 da planilha, editáveis), calculadas com os ÚLTIMOS 12 MESES (`R.janela`);
   assinaturas sugeridas pelo histórico (mesmo nome em 3+ dos últimos 6 meses, até 1×/mês) com LANÇAR de um toque;
   A RECEBER numa lista única (aparece no mês do vencimento; atrasado aparece no mês de hoje; RECEBI = ganho);
