@@ -44,21 +44,30 @@ Substitui a planilha de Excel do dono (um bloco por mês, uma aba por ano). Visu
   futuros. Arquivo com `dicPlanilha: true` → ao importar, as palavras genéricas entram junto (`backup.js`). Conferir rodando o app.
 - Consultor financeiro: regras fixas dentro do app, offline (rodada 4) + análise do Claude no chat quando o dono pedir.
 - Publicação: decidir depois.
+- Rodada 3: METAS numa aba própria (11 da planilha, editáveis), calculadas com os ÚLTIMOS 12 MESES (`R.janela`);
+  assinaturas sugeridas pelo histórico (mesmo nome em 3+ dos últimos 6 meses, até 1×/mês) com LANÇAR de um toque;
+  A RECEBER numa lista única (aparece no mês do vencimento; atrasado aparece no mês de hoje; RECEBI = ganho);
+  anotações do mês (`d.notas`). Metas de começo no repositório são GENÉRICAS (as do dono vêm no arquivo da planilha).
 
 ## Mapa do código (`js/`)
 - `app.js` — abre o app, rotas `#mes/AAAA-MM` · `#ano/AAAA` · `#ajustes`, cliques (`data-act` → `ACTIONS`), formulários (`data-form` → `FORMS`),
   `render()` (redesenha tudo e devolve o que estava digitado/foco/rolagem), tema dia/noite (`financas-ui:tema`, fora dos dados).
 - `store.js` — `S.d` = todos os dados (chave `financas:dados`). `salvar()` grava 0,4 s depois. `trocarTudo()` = ÚNICA porta para trocar
   tudo (guarda `financas-bak:antes-*` antes). `copiaDoDia()` = `financas-bak:AAAA-MM-DD` (7 dias). `ui.get/set` = preferências de tela (`financas-ui:*`).
-- `acoes.js` — porta da frente das ações (`js/acoes/`: nucleo → lancamentos → ajustes, nessa ordem; cada um só importa dos de antes).
+- `acoes.js` — porta da frente das ações (`js/acoes/`: nucleo → lancamentos → ajustes → metas, nessa ordem; cada um só importa dos de antes).
+  `metas.js`: metas, assinaturas, a receber, anotações.
   `nucleo.js`: `commit(label, fn)`, desfazer/refazer, `MIGRACOES` (nome registrado em `d.migracoes`).
-- `regras.js` — porta da frente das regras PURAS (`js/regras/`: base → busca): `classificar` (palavra inteira; `PALAVRA*` = começo de palavra),
+- `regras.js` — porta da frente das regras PURAS (`js/regras/`: base → busca → metas; metas = `CALCS`, `janela`, `avaliarMeta`,
+  `assinaturasDoMes`, `sugestoesAssinatura`, `custoFixo`, `receberDoMes`): `classificar` (palavra inteira; `PALAVRA*` = começo de palavra),
   `resumos` (todos os meses numa passada, cache por `S._epoch`), `resumoMes`, `resumoAno`, parcelas que ainda vêm; `buscar` (filtros da BUSCA).
 - `views/` — `mes.js` (lançar, lista, resumo, banco, categorias, janelas de editar/categoria), `ano.js` (PAINEL + 12 meses em cartões ou TABELA
-  `financas-ui:ano-vista`), `ajustes.js` (+ boas-vindas), `busca.js` (janela da lupa ⌕ / Ctrl+K / "/"; filtros em `financas-ui:busca`;
+  `financas-ui:ano-vista`), `metas.js` (aba METAS + janela de editar), `extras.js` (cartões ASSINATURAS / A RECEBER / ANOTAÇÕES do MÊS e a lista de assinaturas dos AJUSTES),
+  `ajustes.js` (+ boas-vindas), `busca.js` (janela da lupa ⌕ / Ctrl+K / "/"; filtros em `financas-ui:busca`;
   só redesenha os resultados quando os filtros mudam de verdade — senão o toque no resultado se perde).
 - `ui.js` — janela (`openModal`, `escolher`, `ask`), avisos (`toast`), peças (`seg`, `barra`). `util.js` — datas, meses, dinheiro (`parseValor`, `brl`), `norm`.
 - `padrao.js` — categorias, tipos e dicionário GENÉRICO de começo (nada pessoal). `backup.js` — baixar/importar/restaurar.
+- Outros dados: `metas[{id,nome,porque,calc,dir,marcos[4],valor?}]` (marcos na unidade do `CALCS[calc].un`: meses · % 0–100 · centavos · número),
+  `assin[{id,nome,valor,cobra:'MENSAL'|'01'..'12',palavra,cat,pg,tipo}]`, `assinIgnorar[]`, `receber[{id,quem,valor,vence,recebido,lancId}]`, `notas{AAAA-MM}`.
 - Formato do lançamento: `{ id, mes, lado:'gasto'|'ganho', nome, valor (centavos), pg:'C'|'D'|'', tipo, cat, data, nota, parc? }`.
 
 ## Rodar e testar
@@ -72,6 +81,7 @@ Abrir `http://localhost:8080` (data congelada: `?d=AAAA-MM-DD`). Checar sintaxe:
 O service worker não liga em `localhost` (para não atrapalhar os testes).
 
 ## Versões
+- 1.2 — aba METAS, assinaturas (sugestão pelo histórico + LANÇAR), A RECEBER, anotações do mês; migração `m2-metas-assin-receber`; o conversor traz as metas da planilha.
 - 1.1 — importar a planilha (`tools/importar_planilha.py`), PAINEL e TABELA na tela ANO, BUSCA (⌕), "tentar de novo nos OUTROS" em AJUSTES.
 - 1.0 — esqueleto (commit/desfazer/migrações/backup/offline), telas MÊS, ANO e AJUSTES, parcelas, categoria que aprende, conferência com o banco.
 

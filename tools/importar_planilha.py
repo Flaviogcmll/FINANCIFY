@@ -157,17 +157,59 @@ def main(arq, saida, hoje):
             if not inteira and comeco:
                 x['p'] += '*'
 
+    metas = ler_metas(wb_f, wb_v)
+
     out = {'app': 'financas', 'v': 1, 'migracoes': [], 'ajustes': {'inicio': inicio, 'saldoInicial': saldo_ini or 0},
            'cats': {'gasto': CATS_GASTO, 'ganho': CATS_GANHO}, 'dic': dic, 'dicPlanilha': True,
-           'lanc': lanc, 'banco': banco, 'importadoEm': datetime.now().isoformat(timespec='seconds')}
+           'lanc': lanc, 'banco': banco, 'metas': metas, 'assin': [], 'assinIgnorar': [], 'receber': [], 'notas': {}, 'importadoEm': datetime.now().isoformat(timespec='seconds')}
     with open(saida, 'w', encoding='utf-8') as f:
         json.dump(out, f, ensure_ascii=False, indent=1)
+    print(f'{len(metas)} metas da aba METAS')
     print(f'{len(lanc)} lançamentos ({criadas} parcelas futuras criadas) · início {inicio} · '
           f"{len(dic['gasto']) + len(dic['ganho'])} palavras · {len(banco)} saldos do banco")
     for a in avisos:
         print('  ·', a)
     for p in paradas:
         print('  · parcela que parou (não criei as próximas):', p)
+
+
+# o que cada meta da aba METAS mede, pela fórmula da coluna HOJE (D)
+QUAL = [('F$9', 'reserva', 'meses'), ('F$12', 'besteira', 'pct'), ('F$14', 'guardar', 'pct'), ('F$13', 'credito', 'pct'),
+        ('X$6', 'fixo', 'pct'), ('X$4', 'projetos', 'brl'), ('X$5', 'familia', 'brl'), ('X$7', 'azul', 'n'), ('X$9', 'anotar', 'brl')]
+
+
+def ler_metas(wb_f, wb_v):
+    if 'METAS' not in wb_f.sheetnames:
+        return None
+    wf, wv = wb_f['METAS'], wb_v['METAS']
+    metas = []
+    for r in range(6, wf.max_row + 1):
+        nome = wf.cell(r, 2).value
+        if not nome or not str(nome).strip() or not wf.cell(r, 13).value:  # sem MAIOR/MENOR na coluna M = não é meta
+            continue
+        fd = str(wf.cell(r, 4).value or '')
+        calc, un = next(((c, u) for k, c, u in QUAL if k in fd.replace('PAINEL!$', '')), ('manual', 'n'))
+        marcos = []
+        for c in range(5, 9):
+            f, v = wf.cell(r, c).value, wv.cell(r, c).value
+            m = re.search(r'\*\s*([\d.]+)\s*$', str(f)) if isinstance(f, str) else None
+            if calc == 'reserva':
+                x = float(m.group(1)) if m else 0
+            elif un == 'pct':
+                x = round(float(v or 0) * 100, 2)
+            elif un == 'brl':
+                x = centavos(v or 0)
+            else:
+                x = float(v or 0)
+            marcos.append(x)
+        if len(marcos) != 4:
+            continue
+        meta = {'id': f'mtp{r}', 'nome': re.sub(r'\s+', ' ', str(nome)).strip().upper(), 'porque': str(wf.cell(r, 3).value or '').strip(),
+                'calc': calc, 'dir': 'MENOR' if str(wf.cell(r, 13).value).strip().upper() == 'MENOR' else 'MAIOR', 'marcos': marcos}
+        if calc == 'manual':
+            meta['valor'] = float(wv.cell(r, 4).value or 0)
+        metas.append(meta)
+    return metas or None
 
 
 if __name__ == '__main__':

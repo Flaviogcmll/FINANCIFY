@@ -1,6 +1,7 @@
 // AÇÕES — NÚCLEO: commit() (toda mudança de dados passa por aqui), desfazer/refazer e migrações.
 import { S, salvar } from '../store.js';
 import { clone } from '../util.js';
+import { metasPadrao } from '../padrao.js';
 
 /* ───── desfazer / refazer ───── */
 const UNDO = [], REDO = [], MAX = 60;
@@ -47,6 +48,11 @@ const MIGRACOES = [
     d.cats ||= { gasto: [], ganho: [] }; d.dic ||= { gasto: [], ganho: [] };
     d.lanc ||= []; d.banco ||= {};
     for (const l of d.lanc) { l.valor = Math.round(Math.abs(l.valor || 0)); l.pg ||= ''; l.tipo ||= ''; l.cat ||= ''; l.data ||= ''; l.nota ||= ''; }
+  }],
+  /* rodada 3: metas, assinaturas, a receber e anotações do mês */
+  ['m2-metas-assin-receber', (d) => {
+    if (!Array.isArray(d.metas)) d.metas = metasPadrao();
+    d.assin ||= []; d.assinIgnorar ||= []; d.receber ||= []; d.notas ||= {};
   }],
 ];
 /** roda as migrações que faltam. Devolve os nomes das que rodaram. */

@@ -48,5 +48,22 @@ export function dadosNovos(inicio) {
     dic: { gasto: DIC_GASTO.map((x) => ({ ...x })), ganho: DIC_GANHO.map((x) => ({ ...x })) },
     lanc: [],
     banco: {},
+    metas: metasPadrao(), assin: [], assinIgnorar: [], receber: [], notas: {},
   };
 }
+
+/* METAS de começo (números genéricos; cada um muda em METAS → EDITAR). Marcos na unidade da meta:
+   meses de gasto · % (0 a 100) · centavos · número. dir 'MAIOR' = quanto mais, melhor; 'MENOR' = quanto menos, melhor. */
+export const metasPadrao = () => [
+  { id: 'mt-reserva3', nome: 'RESERVA DE EMERGÊNCIA · 3 MESES', porque: 'Um mês fraco não vira aperto.', calc: 'reserva', dir: 'MAIOR', marcos: [0.75, 1.5, 2.25, 3] },
+  { id: 'mt-reserva6', nome: 'RESERVA DE INDEPENDÊNCIA · 6 MESES', porque: 'Liberdade para dizer não ao que não vale a pena.', calc: 'reserva', dir: 'MAIOR', marcos: [3.75, 4.5, 5.25, 6] },
+  { id: 'mt-besteira', nome: 'BESTEIRA ATÉ 20% DO GASTO', porque: 'O dinheiro mais fácil de recuperar.', calc: 'besteira', dir: 'MENOR', marcos: [40, 33, 26, 20] },
+  { id: 'mt-guardar', nome: 'GUARDAR 20% DO QUE ENTRA', porque: 'Uma fatia fixa de tudo que entra constrói patrimônio.', calc: 'guardar', dir: 'MAIOR', marcos: [5, 10, 15, 20] },
+  { id: 'mt-credito', nome: 'CRÉDITO ATÉ 50% DO GASTO', porque: 'Menos cartão = menos salário do mês que vem já gasto.', calc: 'credito', dir: 'MENOR', marcos: [80, 70, 60, 50] },
+  { id: 'mt-projetos', nome: 'O TRABALHO PAGA O MÊS', porque: 'A renda do trabalho sustenta a independência.', calc: 'projetosPct', dir: 'MAIOR', marcos: [50, 75, 100, 125] },
+  { id: 'mt-familia', nome: 'ZERAR A AJUDA DA FAMÍLIA', porque: 'Independência de verdade começa quando essa linha zera.', calc: 'familiaPct', dir: 'MENOR', marcos: [20, 10, 5, 0] },
+  { id: 'mt-fixo', nome: 'CUSTO FIXO ATÉ 30% DA RENDA DE PROJETOS', porque: 'Assinatura e conta fixa não podem comer o que o trabalho rende.', calc: 'fixo', dir: 'MENOR', marcos: [45, 40, 35, 30] },
+  { id: 'mt-azul', nome: 'MESES NO AZUL', porque: 'Constância vale mais que um mês excelente.', calc: 'azul', dir: 'MAIOR', marcos: [6, 8, 10, 12] },
+  { id: 'mt-anotar', nome: 'ANOTAR TUDO', porque: 'Gasto sem anotar é o vazamento que nenhum gráfico mostra.', calc: 'anotar', dir: 'MENOR', marcos: [30000, 15000, 10000, 5000] },
+  { id: 'mt-clientes', nome: 'CLIENTES CAPTADOS POR MIM NO ANO', porque: 'Captar sozinho = controlar preço e agenda.', calc: 'manual', dir: 'MAIOR', marcos: [1, 2, 3, 4], valor: 0 },
+];

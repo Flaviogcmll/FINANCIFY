@@ -10,12 +10,15 @@ import { renderMes, janelaEditar, janelaCategoria } from './views/mes.js';
 import { renderAno } from './views/ano.js';
 import { renderAjustes, renderBoasVindas } from './views/ajustes.js';
 import { janelaBusca, resultadosBusca } from './views/busca.js';
+import { renderMetas, janelaMeta } from './views/metas.js';
+import { janelaAssin } from './views/extras.js';
 import { baixar, importarArquivo, restaurar } from './backup.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const ABAS = [
   { id: 'mes', nome: 'MÊS', ico: '▤' },
   { id: 'ano', nome: 'ANO', ico: '▦' },
+  { id: 'metas', nome: 'METAS', ico: '◎' },
   { id: 'ajustes', nome: 'AJUSTES', ico: '⚙' },
 ];
 
@@ -23,7 +26,7 @@ const ABAS = [
 function rota() {
   const [aba, arg] = location.hash.replace(/^#/, '').split('/');
   if (aba === 'ano') return { aba, arg: /^\d{4}$/.test(arg || '') ? +arg : +thisMonth().slice(0, 4) };
-  if (aba === 'ajustes') return { aba, arg: null };
+  if (aba === 'ajustes' || aba === 'metas') return { aba, arg: null };
   return { aba: 'mes', arg: isMes(arg) ? arg : thisMonth() };
 }
 
@@ -78,6 +81,7 @@ function renderJa() {
   if (!S.d) main.innerHTML = renderBoasVindas();
   else if (r.aba === 'ano') main.innerHTML = renderAno(r.arg);
   else if (r.aba === 'ajustes') main.innerHTML = renderAjustes();
+  else if (r.aba === 'metas') main.innerHTML = renderMetas();
   else main.innerHTML = renderMes(r.arg);
 
   for (const [k, v] of Object.entries(guardado)) { const el = main.querySelector(`[data-keep][name="${k}"]`); if (el && !el.value) el.value = v; }
@@ -142,6 +146,22 @@ const ACTIONS = {
     toast(`repetido em <a href="#mes/${m}">${m.slice(5)}/${m.slice(0, 4)}</a>`, 'good');
   },
   'banco-limpa'() { A.setBanco(rota().arg, null); },
+  /* metas */
+  'meta-editar'(el) { openModal(janelaMeta(S.d.metas.find((x) => x.id === el.dataset.id))); },
+  async 'meta-apagar'(el) { if (await ask('APAGAR ESTA META?', 'Dá para desfazer no ↩.', 'APAGAR', true)) { A.apagarMeta(el.dataset.id); closeModal(); } },
+  'meta-mover'(el) { A.moverMeta(el.dataset.id, +el.dataset.v); },
+  /* assinaturas */
+  'assin-lancar'(el) {
+    const ids = A.lancarAssinatura(el.dataset.id, rota().arg);
+    if (ids.length) toast('assinatura lançada · desfazer no ↩', 'good');
+  },
+  'assin-sim'(el) { const { nome, valor, cat, pg, tipo } = el.dataset; openModal(janelaAssin(null, { nome, valor: +valor, cat, pg, tipo })); },
+  'assin-nao'(el) { A.ignorarSugestao(el.dataset.nome); toast('ok, não vou sugerir de novo'); },
+  'assin-editar'(el) { openModal(janelaAssin(S.d.assin.find((x) => x.id === el.dataset.id))); },
+  async 'assin-apagar'(el) { if (await ask('APAGAR ESTA ASSINATURA?', 'Os lançamentos já feitos continuam.', 'APAGAR', true)) { A.apagarAssinatura(el.dataset.id); closeModal(); } },
+  /* a receber */
+  'rec-ok'(el) { if (A.receber(el.dataset.id, rota().arg)) toast('recebido: virou ganho neste mês · desfazer no ↩', 'good'); },
+  async 'rec-del'(el) { if (await ask('APAGAR?', 'Tirar da lista de a receber.', 'APAGAR', true)) A.apagarReceber(el.dataset.id); },
   'cat-del': async (el) => {
     const { lado, cat } = el.dataset;
     if (await ask(`APAGAR ${cat}?`, 'Os lançamentos e as palavras dessa categoria vão para OUTROS.', 'APAGAR', true)) A.delCat(lado, cat);
@@ -213,6 +233,31 @@ const FORMS = {
     if (v == null) { toast('Saldo inválido. Ex.: 1.234,56', 'bad'); return; }
     A.setBanco(rota().arg, v);
   },
+  meta(f, form) {
+    const R2 = R.CALCS[f.calc] || R.CALCS.manual;
+    const ler = (t) => (R2.un === 'brl' ? parseValor(t) : Number(String(t).replace(/\./g, '').replace(',', '.')));
+    const marcos = [f.m0, f.m1, f.m2, f.m3].map(ler);
+    if (marcos.some((x) => x == null || !Number.isFinite(x))) { toast('Marcos inválidos: use números (ex.: 20 ou 1.500,00).', 'bad'); return; }
+    A.salvarMeta(form.dataset.id, { nome: f.nome, porque: f.porque, calc: f.calc, dir: f.dir, marcos, valor: S.d.metas.find((x) => x.id === form.dataset.id)?.valor });
+    closeModal();
+  },
+  'meta-valor'(f, form) {
+    const v = Number(String(f.valor).replace(/\./g, '').replace(',', '.'));
+    if (!Number.isFinite(v)) { toast('Número inválido.', 'bad'); return; }
+    A.valorManual(form.dataset.id, v);
+  },
+  assin(f, form) {
+    const valor = parseValor(f.valor);
+    if (!valor || valor <= 0) { toast('Valor inválido.', 'bad'); return; }
+    if (A.salvarAssinatura(form.dataset.id, { ...f, valor }) === false) return;
+    closeModal();
+    toast('assinatura salva', 'good');
+  },
+  receber(f, form) {
+    const valor = parseValor(f.valor);
+    if (!valor || valor <= 0) { toast('Valor inválido.', 'bad'); return; }
+    if (A.addReceber({ quem: f.quem, valor, vence: f.vence })) form.reset();
+  },
   comeco(f) {
     const v = parseValor(f.saldo || '0');
     if (v == null) { toast('Valor inválido.', 'bad'); return; }
@@ -279,6 +324,7 @@ document.addEventListener('change', async (e) => {
   if (t.closest('[data-busca]')) { atualizaBusca(t.closest('[data-busca]')); return; }
   const form = t.closest('form');
   if (t.name === 'lado' && form) ladoDoForm(form);
+  if (t.dataset.nota) { A.setNota(t.dataset.nota, t.value); return; }
   if (t.closest('[data-act-change="tema"]') && t.name === 'tema') setTema(t.value);
   if (t.dataset.actChange === 'importar' && t.files?.[0]) {
     const temDados = !!S.d?.lanc?.length;

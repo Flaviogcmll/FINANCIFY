@@ -4,6 +4,7 @@ import * as R from '../regras.js';
 import { esc, brl, nomeMes, addMes, thisMonth, fmtDM, pct, valorCampo } from '../util.js';
 import { seg, barra } from '../ui.js';
 import { TIPOS } from '../padrao.js';
+import { assinCard, receberCard, notasCard } from './extras.js';
 
 const ORDENS = [{ v: 'ordem', label: 'ORDEM' }, { v: 'valor', label: 'MAIOR' }, { v: 'cat', label: 'CATEGORIA' }];
 
@@ -134,7 +135,7 @@ export function renderMes(m) {
   return `${mesNav(m)}
   <div class="tela-mes">
     <div class="col-a">${formLancar(m, d)}${naoClass}${lista(m, d)}</div>
-    <div class="col-b">${resumo(m, d, r)}${banco(m, r)}${catsCard('ONDE O DINHEIRO FOI', r.gastoCat, r.saiu)}${catsCard('DE ONDE VEIO', r.ganhoCat, r.entrou, 'ganho')}</div>
+    <div class="col-b">${resumo(m, d, r)}${banco(m, r)}${assinCard(m)}${receberCard(m)}${catsCard('ONDE O DINHEIRO FOI', r.gastoCat, r.saiu)}${catsCard('DE ONDE VEIO', r.ganhoCat, r.entrou, 'ganho')}${notasCard(m)}</div>
   </div>`;
 }
 

@@ -2,8 +2,9 @@
 import { S, chavesBackup, lerBackup, ui } from '../store.js';
 import { esc, brl, valorCampo, thisMonth, nomeMes, norm } from '../util.js';
 import { seg } from '../ui.js';
+import { assinAjustes } from './extras.js';
 
-export const VERSAO = '1.1';
+export const VERSAO = '1.2';
 
 function cats(lado, titulo) {
   const d = S.d;
@@ -88,6 +89,7 @@ export function renderAjustes() {
     </section>
   </div>
   <div class="col-b">
+    ${assinAjustes()}
     ${dicionario()}
     <section class="card">
       <header class="card-h"><h2>SOBRE</h2></header>

@@ -71,10 +71,53 @@ const ok = (cond, msg) => { console.log((cond ? '  ✓ ' : '  ✗ ') + msg); if 
   await p.waitForTimeout(250);
   ok((await p.textContent('.kv.total b')).includes('3.104,10'), 'editou mercado para 200 → sobra 3.104,10');
 
-  console.log('6. telas em 390 px e 1366 px');
+  console.log('6. assinaturas, a receber, anotações e metas');
+  for (const m of ['2026-10', '2026-11', '2026-12']) {
+    await p.goto(BASE + '#mes/' + m);
+    await p.waitForSelector('.lancar');
+    await lancar('academia', '99,00', { pg: 'C', tipo: 'NEC' });
+  }
+  await p.waitForSelector('[data-act="assin-sim"]');
+  ok((await p.textContent('.assin')).includes('ACADEMIA'), 'academia em 3 meses → "parece assinatura?"');
+  await p.click('[data-act="assin-sim"]');
+  await p.click('.modal [data-form="assin"] button[type="submit"]');
+  await p.waitForTimeout(300);
+  ok((await p.textContent('.assin')).includes('✓') && !(await p.isVisible('[data-act="assin-sim"]')), 'virou assinatura e já aparece ✓ (lançada em dezembro)');
+  await p.goto(BASE + '#ajustes');
+  await p.click('[data-act="assin-editar"][data-id=""]');
+  await p.fill('.modal [name="nome"]', 'streaming filmes');
+  await p.fill('.modal [name="valor"]', '39,90');
+  await p.click('.modal [data-form="assin"] button[type="submit"]');
+  await p.goto(BASE + '#mes/2026-12');
+  await p.waitForSelector('[data-act="assin-lancar"]');
+  await p.click('[data-act="assin-lancar"]');
+  await p.waitForTimeout(300);
+  ok((await p.$$eval('.lanc-nome', (x) => x.map((e) => e.textContent).join())).includes('STREAMING FILMES'), 'LANÇAR assinatura cria o lançamento com um toque');
+  await p.fill('[data-form="receber"] [name="quem"]', 'cliente verde');
+  await p.fill('[data-form="receber"] [name="valor"]', '500');
+  await p.click('[data-form="receber"] button[type="submit"]');
+  await p.waitForSelector('[data-act="rec-ok"]');
+  await p.click('[data-act="rec-ok"]');
+  await p.waitForTimeout(300);
+  ok((await p.textContent('.kv.ganho b')).includes('3.000,00'), 'RECEBI: entrou passa de 2.500 para 3.000');
+  await p.fill('[data-nota="2026-12"]', 'mês de teste');
+  await p.click('.nav-per h1');
+  await p.waitForTimeout(700);
+  ok(await p.evaluate(() => JSON.parse(localStorage.getItem('financas:dados')).notas['2026-12'] === 'mês de teste'), 'anotação do mês salva sozinha');
+  await p.goto(BASE + '#metas');
+  await p.waitForSelector('.meta');
+  ok((await p.$$('.meta')).length === 11, '11 metas de começo');
+  ok((await p.textContent('.metas')).includes('HOJE'), 'metas mostram HOJE e a situação');
+  await p.click('.meta [data-act="meta-editar"]');
+  await p.fill('.modal [name="nome"]', 'reserva de teste');
+  await p.click('.modal [data-form="meta"] button[type="submit"]');
+  await p.waitForTimeout(300);
+  ok((await p.textContent('.meta h2')) === 'RESERVA DE TESTE', 'editar meta');
+
+  console.log('7. telas em 390 px e 1366 px');
   for (const [w, h, n] of [[390, 844, 'cel'], [1366, 800, 'pc']]) {
     await p.setViewportSize({ width: w, height: h });
-    for (const r of ['#mes/2026-12', '#mes/2027-01', '#ano/2026', '#ano/2027', '#ajustes']) {
+    for (const r of ['#mes/2026-12', '#mes/2027-01', '#ano/2026', '#ano/2027', '#metas', '#ajustes']) {
       await p.goto(BASE + r);
       await p.waitForSelector('#main .card, #main .tile');
       await p.waitForTimeout(200);
@@ -90,7 +133,7 @@ const ok = (cond, msg) => { console.log((cond ? '  ✓ ' : '  ✗ ') + msg); if 
     await p.click('[data-act="tema-troca"]');
     await p.waitForTimeout(200);
   }
-  console.log('7. busca e tabela do ano');
+  console.log('8. busca e tabela do ano');
   await p.goto(BASE + '#ano/2026');
   await p.click('[data-act="busca"]');
   await p.fill('[data-busca] [name="texto"]', 'ifood');
@@ -117,7 +160,7 @@ const ok = (cond, msg) => { console.log((cond ? '  ✓ ' : '  ✗ ') + msg); if 
   }
   await p.click('[data-act="ano-vista"][data-v="cartoes"]');
 
-  console.log('8. backup: baixar, cópia do dia, importar');
+  console.log('9. backup: baixar, cópia do dia, importar');
   await p.goto(BASE + '#ajustes');
   await p.reload();
   await p.waitForSelector('.baks');
@@ -131,7 +174,7 @@ const ok = (cond, msg) => { console.log((cond ? '  ✓ ' : '  ✗ ') + msg); if 
   await p.setInputFiles('[data-act-change="importar"]', arq);
   await p.waitForTimeout(500);
   const n = await p.evaluate(() => JSON.parse(localStorage.getItem('financas:dados')).lanc.length);
-  ok(n === 6, `importou o backup de volta (${n} lançamentos)`);
+  ok(n === 11, `importou o backup de volta (${n} lançamentos)`);
   ok(await p.evaluate(() => Object.keys(localStorage).some((k) => k.startsWith('financas-bak:antes-importar'))), 'guardou uma cópia ANTES de importar');
 
   ok(erros.length === 0, 'nenhum erro no console' + (erros.length ? ': ' + erros.join(' | ') : ''));

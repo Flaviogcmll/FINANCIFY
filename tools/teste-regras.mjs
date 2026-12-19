@@ -43,4 +43,18 @@ eq(R.buscar(d, { lado: 'gasto', ordem: 'maior' }).itens.map((l) => l.id), ['b', 
 eq(R.buscar(d, { tipo: 'BES' }).gastos, 50000, 'tipo besteira: soma R$ 500');
 eq(R.buscar(d, { mes: '03', ano: '2026' }).n, 1, 'março de 2026: 1 lançamento');
 eq(R.buscar(d, { texto: 'x', lado: 'ganho' }).ganhos, 300000, 'nome contém "x" nos ganhos');
+console.log('metas e assinaturas');
+d.metas = [{ id: 'x', nome: 'B', calc: 'besteira', dir: 'MENOR', marcos: [40, 33, 26, 20] }, { id: 'y', nome: 'F', calc: 'fixo', dir: 'MENOR', marcos: [45, 40, 35, 30] }];
+d.assin = [];
+const jj = R.janela(d, '2026-12');
+eq(Math.round(R.avaliarMeta(d, d.metas[0], jj).hoje), 63, 'besteira = 500 de 800 gastos = 63% (últimos 12 meses)');
+eq(R.avaliarMeta(d, d.metas[0], jj).situacao, 'LONGE', 'acima de 40% = LONGE');
+eq(R.avaliarMeta(d, d.metas[1], jj).situacao, 'SEM DADOS', 'custo fixo sem assinaturas = SEM DADOS');
+for (const m of ['2026-04', '2026-05', '2026-06']) d.lanc.push({ id: 'ac' + m, mes: m, lado: 'gasto', nome: 'ACADEMIA', valor: 9900, pg: 'C', cat: '' });
+eq(R.sugestoesAssinatura(d, '2026-06').map((x) => x.nome), ['ACADEMIA'], 'academia em 3 meses vira sugestão');
+d.assin.push({ id: 'a1', nome: 'ACADEMIA', palavra: 'ACADEMIA', valor: 9900, cobra: 'MENSAL' }, { id: 'a2', nome: 'SEGURO', palavra: 'SEGURO', valor: 120000, cobra: '03' });
+eq(R.sugestoesAssinatura(d, '2026-06').length, 0, 'depois de virar assinatura, some das sugestões');
+eq(R.custoFixo(d), 9900 + 10000, 'custo fixo = mensal + anual ÷ 12');
+eq(R.assinaturasDoMes(d, '2026-05').map((x) => !!x.lancada), [true], 'maio: só a mensal, já lançada');
+eq(R.assinaturasDoMes(d, '2026-03').length, 2, 'março: mensal + a anual');
 console.log(f ? `\n${f} FALHA(S)` : '\nTUDO OK'); process.exit(f ? 1 : 0);
