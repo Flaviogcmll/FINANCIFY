@@ -1,4 +1,4 @@
-# financas
+# FINANCIFY
 
 O caderninho do dinheiro: o mês, o ano, as metas e para onde foi cada real. Irmão do GAMIFY, com o mesmo visual.
 HTML + CSS + JavaScript puro, sem build e sem servidor. Funciona sem internet.
