@@ -1,0 +1,19 @@
+# Dados e materiais do dono NUNCA entram no repositório (nem sendo privado).
+# Planilhas (a original e cópias)
+*.xlsx
+*.xlsm
+*.xls
+*.ods
+*.csv
+# Backups e exportações do app
+*-backup-*.json
+*.backup.json
+# Extratos, faturas, comprovantes
+*.pdf
+*.ofx
+# Arquivos privados de conversa com o Claude
+BRIEFING*.md
+PLANO*.md
+# Sistema
+.DS_Store
+Thumbs.db
