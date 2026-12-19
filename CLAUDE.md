@@ -3,6 +3,8 @@
 App de controle financeiro pessoal, irmão do GAMIFY (mesmo dono, mesmo jeito de construir).
 Ainda não tem código: a 1ª rodada começa lendo a planilha do dono e mostrando um PLANO.
 
+**Leia antes de tudo `LICOES_DO_GAMIFY.md`**: o que deu certo e errado no app irmão (estrutura, dados, Drive, testes, velocidade).
+
 ## Como o app é feito (decidido)
 - HTML + CSS + JavaScript puro (módulos ES). Sem build, sem dependências, sem servidor.
 - Funciona sem internet (service worker `sw.js` com lista de arquivos e versão `V` do cache).
