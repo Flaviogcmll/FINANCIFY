@@ -40,12 +40,13 @@ export function delPalavra(lado, palavra) {
     return d.dic[lado].length !== n;
   });
 }
-/** Passa o dicionário de novo nos lançamentos (só nos que estão sem categoria, ou em todos se `todos`). */
-export function reclassificar(todos = false) {
+/** Passa o dicionário de novo nos lançamentos. modo: 'vazios' (sem categoria) · 'outros' (sem categoria ou em OUTROS) · 'todos'. */
+export function reclassificar(modo = 'vazios') {
   return commit('categorias refeitas', (d) => {
     let n = 0;
     for (const l of d.lanc) {
-      if (!todos && l.cat) continue;
+      if (modo === 'vazios' && l.cat) continue;
+      if (modo === 'outros' && l.cat && l.cat !== 'OUTROS') continue;
       const c = R.classificar(d, l.nome, l.lado);
       if (c && c !== l.cat) { l.cat = c; n++; }
     }

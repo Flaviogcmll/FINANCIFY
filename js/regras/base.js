@@ -5,15 +5,17 @@
 import { norm, addMes, diffMes, isMes } from '../util.js';
 
 /* ───── categoria automática ───── */
-/** Procura as palavras do dicionário dentro do nome (palavra inteira, sem acento). A palavra mais comprida ganha
- *  ("MERCADO LIVRE" vence "MERCADO"). Devolve a categoria ou '' (não reconheceu). */
+/** Procura as palavras do dicionário dentro do nome (palavra inteira, sem acento; "DEVOLU*" = começo de palavra).
+ *  A palavra mais comprida ganha ("MERCADO LIVRE" vence "MERCADO"). Devolve a categoria ou '' (não reconheceu). */
 export function classificar(d, nome, lado) {
   const alvo = ` ${norm(nome).replace(/[^A-Z0-9& ]/g, ' ')} `.replace(/\s+/g, ' ');
-  let melhor = null;
+  let melhor = null, tam = 0;
   for (const x of d.dic?.[lado] || []) {
-    const p = norm(x.p);
-    if (!p || !alvo.includes(` ${p} `)) continue;
-    if (!melhor || p.length >= norm(melhor.p).length) melhor = x;
+    let p = norm(x.p);
+    const comeco = p.endsWith('*');
+    if (comeco) p = p.slice(0, -1).trim();
+    if (!p || !alvo.includes(comeco ? ` ${p}` : ` ${p} `)) continue;
+    if (!melhor || p.length >= tam) { melhor = x; tam = p.length; }
   }
   return melhor && (d.cats[lado] || []).includes(melhor.c) ? melhor.c : '';
 }

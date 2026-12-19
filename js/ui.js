@@ -4,11 +4,11 @@ import { esc } from './util.js';
 /* ───── janela ───── */
 let fechaAtual = null;
 const toque = () => { try { return matchMedia('(pointer: coarse)').matches; } catch { return false; } };
-export function openModal(html, { onClose } = {}) {
+export function openModal(html, { onClose, largo } = {}) {
   closeModal();
   const ov = document.createElement('div');
   ov.className = 'overlay';
-  ov.innerHTML = `<div class="modal" role="dialog" aria-modal="true">${html}</div>`;
+  ov.innerHTML = `<div class="modal${largo ? ' largo' : ''}" role="dialog" aria-modal="true">${html}</div>`;
   ov.addEventListener('mousedown', (e) => { if (e.target === ov) closeModal(); });
   document.body.appendChild(ov);
   fechaAtual = () => { ov.remove(); fechaAtual = null; onClose?.(); };

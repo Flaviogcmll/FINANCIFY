@@ -320,3 +320,45 @@ select.inp { padding-right: 6px; }
 /* com uma janela aberta, o aviso vai para cima (não cobre os botões da janela) */
 body:has(.overlay) .toasts { top: 10px; bottom: auto; }
 .modal .form-ed > .seg { justify-self: start; }
+
+/* ───── painel do ano: mês a mês em tabela ───── */
+.vista-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 0 10px; }
+.vista-h .sub { margin: 0; font-size: 18px; }
+.tabela-card { padding: 6px; margin-bottom: 16px; }
+.tabela-wrap { overflow-x: auto; } /* a tabela rola dentro do cartão, nunca a página */
+.tabela { border-collapse: collapse; width: 100%; font-size: 13px; }
+.tabela th, .tabela td { padding: 6px 8px; text-align: right; border-bottom: 1px dashed var(--line); white-space: nowrap; }
+.tabela thead th { font: 13.5px/1 var(--f-pixel); letter-spacing: .4px; color: var(--muted); font-weight: 400; border-bottom: 2px solid var(--borda); }
+.tabela tbody th, .tabela tfoot th, .tabela thead th:first-child { text-align: left; font: 15px/1 var(--f-pixel); letter-spacing: .4px; color: var(--accent); font-weight: 400; }
+.tabela th a { text-decoration: none; }
+.tabela tfoot td, .tabela tfoot th { border-top: 2px solid var(--borda); border-bottom: 0; font-weight: 700; }
+.tabela tr.vaz td { text-align: center; color: var(--dim); }
+.tabela .ganho { color: var(--c-ganho); } .tabela .ok { color: var(--c-ok); } .tabela .ruim { color: var(--c-ruim); }
+.tabela .atencao { color: var(--c-atencao); } .tabela .cred { color: var(--c-credito); }
+.tabela tbody tr:hover { background: var(--panel-2); }
+
+/* ───── busca ───── */
+.modal.largo { width: min(820px, 100%); }
+.busca { display: grid; gap: 8px; }
+.busca-f { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+.busca-f .inp { height: 38px; font-size: 14px; }
+.busca-tot { margin: 12px 0 6px; font-size: 13.5px; }
+.busca-tot .ganho { color: var(--c-ganho); }
+.res-l { list-style: none; margin: 0; padding: 0; }
+.res { border-left: 4px solid var(--line); border-bottom: 1px dashed var(--line); }
+.res.ganho { border-left-color: var(--c-ganho); } .res.t-BES { border-left-color: var(--c-besteira); } .res.t-MUL { border-left-color: var(--c-mulher); }
+.res button { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: baseline; width: 100%; background: none; border: 0;
+  padding: 7px 6px; text-align: left; cursor: pointer; }
+.res button:hover { background: var(--panel-2); }
+.res-m { font: 14px/1 var(--f-pixel); color: var(--accent); letter-spacing: .4px; }
+.res-n { overflow-wrap: anywhere; }
+.res-c { display: block; font: 12px/1.2 var(--f-pixel); color: var(--muted); letter-spacing: .4px; }
+.res-v { font-weight: 700; }
+.res.ganho .res-v { color: var(--c-ganho); }
+.res.cred .res-n, .res.cred .res-v { color: var(--c-credito); }
+@media (max-width: 480px) { .busca-f { grid-template-columns: 1fr 1fr; } .modal.largo { max-height: calc(100vh - 16px); } }
+@media (min-width: 900px) { .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.tabela tbody th, .tabela tfoot th, .tabela thead th:first-child { position: sticky; left: 0; background: var(--panel); z-index: 1; }
+.tabela tr.vaz td { text-align: left; padding-left: 16px; }
+.selo { white-space: nowrap; flex-shrink: 0; }
+@media (max-width: 420px) { .top { gap: 6px; padding: 8px 10px; } .top-acts { gap: 4px; } .btn.ico { width: 32px; } }

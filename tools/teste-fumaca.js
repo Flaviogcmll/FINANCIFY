@@ -90,7 +90,34 @@ const ok = (cond, msg) => { console.log((cond ? '  ✓ ' : '  ✗ ') + msg); if 
     await p.click('[data-act="tema-troca"]');
     await p.waitForTimeout(200);
   }
-  console.log('7. backup: baixar, cópia do dia, importar');
+  console.log('7. busca e tabela do ano');
+  await p.goto(BASE + '#ano/2026');
+  await p.click('[data-act="busca"]');
+  await p.fill('[data-busca] [name="texto"]', 'ifood');
+  await p.waitForTimeout(400);
+  ok((await p.textContent('.busca-tot')).startsWith('1 encontrado'), 'busca "ifood" acha 1');
+  await p.selectOption('[data-busca] [name="ordem"]', 'maior');
+  await p.fill('[data-busca] [name="texto"]', '');
+  await p.waitForTimeout(400);
+  ok((await p.textContent('.res-l .res-n')).includes('PROJETO CASA AZUL'), 'ordenar por maior valor');
+  await p.fill('[data-busca] [name="texto"]', 'ifood');
+  await p.waitForTimeout(400);
+  await p.click('[data-act="busca-abrir"]');
+  await p.waitForSelector('.modal [data-form="editar"]', { timeout: 3000 }).catch(() => {});
+  ok(p.url().includes('#mes/2026-12') && (await p.inputValue('.modal [name="nome"]')) === 'IFOOD PIZZA', 'tocar no resultado abre o mês e o lançamento');
+  await p.keyboard.press('Escape');
+  await p.goto(BASE + '#ano/2026');
+  await p.click('[data-act="ano-vista"][data-v="tabela"]');
+  await p.waitForSelector('.tabela');
+  for (const w of [390, 1366]) {
+    await p.setViewportSize({ width: w, height: 800 });
+    const [sw, cw] = await p.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
+    ok(sw <= cw, `tabela do ano em ${w} px: a página não rola para o lado (${sw} ≤ ${cw})`);
+    if (FOTOS) await p.screenshot({ path: `${FOTOS}/tabela_${w}.png`, fullPage: true });
+  }
+  await p.click('[data-act="ano-vista"][data-v="cartoes"]');
+
+  console.log('8. backup: baixar, cópia do dia, importar');
   await p.goto(BASE + '#ajustes');
   await p.reload();
   await p.waitForSelector('.baks');

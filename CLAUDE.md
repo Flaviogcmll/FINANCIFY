@@ -39,7 +39,9 @@ Substitui a planilha de Excel do dono (um bloco por mês, uma aba por ano). Visu
 - Categoria automática por palavra (dicionário `d.dic`); nome desconhecido → o app pergunta uma vez e aprende.
 - TIPO do gasto: NECESSÁRIO / BESTEIRA / MULHER (`tipo: 'NEC'|'BES'|'MUL'`). Ganho não tem tipo.
 - Saldo real do banco digitado no mês vale como a sobra do mês (igual à planilha) e mostra a diferença.
-- Histórico 2025–2026 da planilha: Claude gera um arquivo de importação FORA do repositório (rodada 2).
+- Histórico da planilha: `tools/importar_planilha.py` gera o arquivo de importação FORA do repositório (rodada 2). Começo de mês digitado
+  à mão = saldo do banco do mês anterior; todas as linhas do mês contam (a planilha pulava algumas); parcelas que faltam só nos meses
+  futuros. Arquivo com `dicPlanilha: true` → ao importar, as palavras genéricas entram junto (`backup.js`). Conferir rodando o app.
 - Consultor financeiro: regras fixas dentro do app, offline (rodada 4) + análise do Claude no chat quando o dono pedir.
 - Publicação: decidir depois.
 
@@ -50,9 +52,11 @@ Substitui a planilha de Excel do dono (um bloco por mês, uma aba por ano). Visu
   tudo (guarda `financas-bak:antes-*` antes). `copiaDoDia()` = `financas-bak:AAAA-MM-DD` (7 dias). `ui.get/set` = preferências de tela (`financas-ui:*`).
 - `acoes.js` — porta da frente das ações (`js/acoes/`: nucleo → lancamentos → ajustes, nessa ordem; cada um só importa dos de antes).
   `nucleo.js`: `commit(label, fn)`, desfazer/refazer, `MIGRACOES` (nome registrado em `d.migracoes`).
-- `regras.js` — porta da frente das regras PURAS (`js/regras/base.js`): `classificar`, `resumos` (todos os meses numa passada, cache por `S._epoch`),
-  `resumoMes`, `resumoAno`, parcelas que ainda vêm.
-- `views/` — `mes.js` (lançar, lista, resumo, banco, categorias, janelas de editar/categoria), `ano.js` (12 meses + totais), `ajustes.js` (+ boas-vindas).
+- `regras.js` — porta da frente das regras PURAS (`js/regras/`: base → busca): `classificar` (palavra inteira; `PALAVRA*` = começo de palavra),
+  `resumos` (todos os meses numa passada, cache por `S._epoch`), `resumoMes`, `resumoAno`, parcelas que ainda vêm; `buscar` (filtros da BUSCA).
+- `views/` — `mes.js` (lançar, lista, resumo, banco, categorias, janelas de editar/categoria), `ano.js` (PAINEL + 12 meses em cartões ou TABELA
+  `financas-ui:ano-vista`), `ajustes.js` (+ boas-vindas), `busca.js` (janela da lupa ⌕ / Ctrl+K / "/"; filtros em `financas-ui:busca`;
+  só redesenha os resultados quando os filtros mudam de verdade — senão o toque no resultado se perde).
 - `ui.js` — janela (`openModal`, `escolher`, `ask`), avisos (`toast`), peças (`seg`, `barra`). `util.js` — datas, meses, dinheiro (`parseValor`, `brl`), `norm`.
 - `padrao.js` — categorias, tipos e dicionário GENÉRICO de começo (nada pessoal). `backup.js` — baixar/importar/restaurar.
 - Formato do lançamento: `{ id, mes, lado:'gasto'|'ganho', nome, valor (centavos), pg:'C'|'D'|'', tipo, cat, data, nota, parc? }`.
@@ -62,11 +66,13 @@ Substitui a planilha de Excel do dono (um bloco por mês, uma aba por ano). Visu
 python3 -m http.server 8080
 node tools/teste-regras.mjs                  # contas puras
 node tools/teste-fumaca.js [pasta-das-fotos] # app inteiro no Playwright, 390 px e 1366 px, data congelada
+python3 -I tools/importar_planilha.py PLANILHA.xlsx SAIDA.json --hoje AAAA-MM-DD  # saída FORA do repositório
 ```
 Abrir `http://localhost:8080` (data congelada: `?d=AAAA-MM-DD`). Checar sintaxe: `node --check js/arquivo.js`.
 O service worker não liga em `localhost` (para não atrapalhar os testes).
 
 ## Versões
+- 1.1 — importar a planilha (`tools/importar_planilha.py`), PAINEL e TABELA na tela ANO, BUSCA (⌕), "tentar de novo nos OUTROS" em AJUSTES.
 - 1.0 — esqueleto (commit/desfazer/migrações/backup/offline), telas MÊS, ANO e AJUSTES, parcelas, categoria que aprende, conferência com o banco.
 
 ## Armadilhas (herdadas do GAMIFY)

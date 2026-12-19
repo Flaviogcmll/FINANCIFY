@@ -3,7 +3,7 @@ import { S, chavesBackup, lerBackup, ui } from '../store.js';
 import { esc, brl, valorCampo, thisMonth, nomeMes, norm } from '../util.js';
 import { seg } from '../ui.js';
 
-export const VERSAO = '1.0';
+export const VERSAO = '1.1';
 
 function cats(lado, titulo) {
   const d = S.d;
@@ -34,7 +34,7 @@ function dicionario() {
     </form>
     <div class="dic">${Object.entries(porCat).sort().map(([c, ps]) => `<div class="dic-cat"><b>${esc(c)}</b><div class="chips">${ps.sort().map((p) =>
       `<span class="chip">${esc(p)}<button class="x" data-act="pal-del" data-lado="${lado}" data-p="${esc(p)}" aria-label="apagar ${esc(p)}">×</button></span>`).join('')}</div></div>`).join('') || '<p class="vazio">Nenhuma palavra.</p>'}</div>
-    <div class="actions"><button class="btn sm" data-act="reclass">REFAZER AS CATEGORIAS DOS SEM CATEGORIA</button></div>
+    <div class="actions"><button class="btn sm" data-act="reclass" data-modo="vazios">ARRUMAR OS SEM CATEGORIA</button><button class="btn sm" data-act="reclass" data-modo="outros">TENTAR DE NOVO NOS "OUTROS" · ${d.lanc.filter((l) => l.cat === 'OUTROS').length}</button></div>
   </section>`;
 }
 

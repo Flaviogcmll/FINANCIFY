@@ -1,6 +1,6 @@
 // Teste das regras puras (valores INVENTADOS). Rodar: node tools/teste-regras.mjs
 import { parseValor, addMes, brl } from '../js/util.js';
-import * as R from '../js/regras/base.js';
+import * as R from '../js/regras.js';
 import { dadosNovos } from '../js/padrao.js';
 let f = 0;
 const eq = (a, b, msg) => { const ok = JSON.stringify(a) === JSON.stringify(b); console.log((ok ? '  ✓ ' : '  ✗ ') + msg + (ok ? '' : ` → ${JSON.stringify(a)} ≠ ${JSON.stringify(b)}`)); if (!ok) f++; };
@@ -19,6 +19,9 @@ eq(R.classificar(d, 'mercadinho', 'gasto'), '', 'mercadinho não é MERCADO (pal
 d.dic.gasto.push({ p: 'MERCADO LIVRE', c: 'COMPRAS' });
 eq(R.classificar(d, 'Mercado Livre fone', 'gasto'), 'COMPRAS', 'a palavra mais comprida vence (MERCADO LIVRE > MERCADO)');
 eq(R.classificar(d, 'projeto loja', 'ganho'), 'PROJETOS', 'ganho: projeto'); eq(R.palavraChave('carro do meu pai'), 'CARRO', 'palavra-chave');
+d.dic.ganho.push({ p: 'DEVOLU*', c: 'REEMBOLSO' });
+eq(R.classificar(d, 'devolução loja', 'ganho'), 'REEMBOLSO', 'DEVOLU* = começo de palavra (DEVOLUÇÃO)');
+eq(R.classificar(d, 'involucro', 'ganho'), '', 'DEVOLU* não pega no meio da palavra');
 console.log('sobra, banco e parcelas');
 d.ajustes.saldoInicial = 100000;
 d.lanc.push({ id: 'a', mes: '2026-01', lado: 'ganho', nome: 'X', valor: 300000, cat: 'PROJETOS' });
@@ -35,4 +38,9 @@ eq(R.resumoMes(d, '2026-03').inicio, 330000, 'março começa do saldo do banco')
 eq(R.resumoMes(d, '2025-06').sobra, 100000, 'mês antes do início = saldo inicial');
 const a = R.resumoAno(d, 2026);
 eq([a.tot.entrou, a.tot.saiu, a.tot.ativos], [300000, 80000, 4], 'ano: totais');
+console.log('busca');
+eq(R.buscar(d, { lado: 'gasto', ordem: 'maior' }).itens.map((l) => l.id), ['b', 'p0', 'p1', 'p2'], 'só gastos, maior valor primeiro');
+eq(R.buscar(d, { tipo: 'BES' }).gastos, 50000, 'tipo besteira: soma R$ 500');
+eq(R.buscar(d, { mes: '03', ano: '2026' }).n, 1, 'março de 2026: 1 lançamento');
+eq(R.buscar(d, { texto: 'x', lado: 'ganho' }).ganhos, 300000, 'nome contém "x" nos ganhos');
 console.log(f ? `\n${f} FALHA(S)` : '\nTUDO OK'); process.exit(f ? 1 : 0);

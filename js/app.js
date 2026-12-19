@@ -9,6 +9,7 @@ import { dadosNovos } from './padrao.js';
 import { renderMes, janelaEditar, janelaCategoria } from './views/mes.js';
 import { renderAno } from './views/ano.js';
 import { renderAjustes, renderBoasVindas } from './views/ajustes.js';
+import { janelaBusca, resultadosBusca } from './views/busca.js';
 import { baixar, importarArquivo, restaurar } from './backup.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -41,6 +42,7 @@ function topo() {
   $('#top').innerHTML = `<a class="logo" href="#mes">FINANÇAS</a>
     <span class="selo ${status.erro ? 'bad' : ''}" title="${esc(status.erro || 'salvo neste aparelho')}">${status.erro ? '⚠ NÃO SALVOU' : status.salvando ? 'SALVANDO…' : '● SALVO'}</span>
     <span class="top-acts">
+      ${S.d ? '<button class="btn sm ico" data-act="busca" title="buscar lançamentos (Ctrl+K)" aria-label="buscar">⌕</button>' : ''}
       <button class="btn sm ico" data-act="desfazer" ${u.undo ? '' : 'disabled'} title="desfazer ${esc(u.prox)} (Ctrl+Z)" aria-label="desfazer">↩</button>
       <button class="btn sm ico" data-act="refazer" ${u.redo ? '' : 'disabled'} title="refazer ${esc(u.proxRedo)} (Ctrl+Y)" aria-label="refazer">↪</button>
       <button class="btn sm ico" data-act="tema-troca" title="dia / noite" aria-label="trocar dia e noite">${document.documentElement.dataset.mode === 'night' ? '☾' : '☀'}</button>
@@ -99,7 +101,19 @@ const ACTIONS = {
   refazer() { const l = A.refazer(); if (l) toast(`↪ refeito: ${esc(l)}`); },
   'tema-troca'() { setTema(document.documentElement.dataset.mode === 'night' ? 'dia' : 'noite'); },
   fechar() { closeModal(); },
+  busca() { if (S.d) openModal(janelaBusca(), { largo: true }); },
+  'busca-limpa'() { ui.set('busca', {}); ACTIONS.busca(); },
+  'busca-abrir'(el) {
+    const l = S.d.lanc.find((x) => x.id === el.dataset.id);
+    if (!l) return;
+    closeModal();
+    const alvo = '#mes/' + l.mes;
+    if (location.hash === alvo) { openModal(janelaEditar(l, S.d)); return; }
+    abrirDepois = l.id;
+    location.hash = alvo;
+  },
   ordem(el) { ui.set('ordem', el.dataset.v); render(); },
+  'ano-vista'(el) { ui.set('ano-vista', el.dataset.v); render(); },
   editar(el) {
     const l = S.d.lanc.find((x) => x.id === el.dataset.id);
     if (l) openModal(janelaEditar(l, S.d));
@@ -134,7 +148,12 @@ const ACTIONS = {
   },
   'pal-del'(el) { A.delPalavra(el.dataset.lado, el.dataset.p); },
   'dic-lado'(el) { ui.set('dic-lado', el.dataset.v); render(); },
-  reclass() { const n = A.reclassificar(false); toast(n ? `${n} lançamento(s) ganharam categoria` : 'nada para mudar'); },
+  async reclass(el) {
+    const modo = el.dataset.modo || 'vazios';
+    if (modo === 'outros' && !(await ask('TENTAR DE NOVO NOS "OUTROS"?', 'O app passa o dicionário nos gastos e ganhos que estão em OUTROS ou sem categoria. Dá para desfazer no ↩.', 'TENTAR'))) return;
+    const n = A.reclassificar(modo);
+    toast(n ? `${n} lançamento(s) mudaram de categoria · desfazer no ↩` : 'nada para mudar', n ? 'good' : '');
+  },
   baixar() { gravarJa(); baixar(); toast('backup baixado', 'good'); },
   async restaurar(el) {
     if (!(await ask('RESTAURAR ESTA CÓPIA?', 'Os dados de agora são guardados numa cópia antes (dá para voltar).', 'RESTAURAR'))) return;
@@ -154,6 +173,7 @@ const ACTIONS = {
 
 /* ───── formulários ───── */
 const FORMS = {
+  busca() { /* a busca filtra enquanto digita: o Enter não faz nada */ },
   lancar(f, form) {
     const lado = ladoDoForm(form), valor = parseValor(f.valor);
     if (!valor || valor <= 0) { toast('Valor inválido. Ex.: 23,90', 'bad'); form.valor.focus(); return; }
@@ -242,8 +262,21 @@ document.addEventListener('submit', (e) => {
   for (const [k, v] of fd.entries()) f[k] = typeof v === 'string' ? v : '';
   fn(f, form, e.submitter);
 });
+/* busca: filtra enquanto digita ou escolhe, redesenhando só os resultados (o foco fica no campo),
+   e só quando os filtros mudaram de verdade (o "change" de quando o campo perde o foco não pode trocar a lista no meio de um toque) */
+let buscaChave = '';
+function atualizaBusca(form) {
+  const f = {};
+  for (const [k, v] of new FormData(form).entries()) f[k] = v;
+  const chave = JSON.stringify(f), res = document.getElementById('busca-res');
+  if (chave === buscaChave && res?.dataset.ok) return;
+  buscaChave = chave;
+  ui.set('busca', f);
+  if (res) { res.innerHTML = resultadosBusca(); res.dataset.ok = '1'; }
+}
 document.addEventListener('change', async (e) => {
   const t = e.target;
+  if (t.closest('[data-busca]')) { atualizaBusca(t.closest('[data-busca]')); return; }
   const form = t.closest('form');
   if (t.name === 'lado' && form) ladoDoForm(form);
   if (t.closest('[data-act-change="tema"]') && t.name === 'tema') setTema(t.value);
@@ -260,6 +293,7 @@ document.addEventListener('change', async (e) => {
 document.addEventListener('toggle', (e) => { const d = e.target; if (d.dataset?.ui) ui.set(d.dataset.ui, d.open); }, true);
 let buscaT = 0;
 document.addEventListener('input', (e) => {
+  if (e.target.closest?.('[data-busca]')) { clearTimeout(buscaT); buscaT = setTimeout(() => atualizaBusca(e.target.closest('[data-busca]')), 150); return; }
   const k = e.target.dataset?.uiInput;
   if (!k) return;
   clearTimeout(buscaT);
@@ -269,10 +303,19 @@ document.addEventListener('keydown', (e) => {
   const mod = e.ctrlKey || e.metaKey;
   if (e.key === 'Escape' && modalAberto()) { closeModal(); return; }
   const digitando = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '');
+  if ((mod && e.key.toLowerCase() === 'k') || (e.key === '/' && !digitando && !modalAberto())) { e.preventDefault(); ACTIONS.busca(); return; }
   if (mod && !digitando && e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); ACTIONS.desfazer(); }
   if (mod && !digitando && (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey))) { e.preventDefault(); ACTIONS.refazer(); }
 });
-window.addEventListener('hashchange', () => { closeModal(); window.scrollTo(0, 0); render(); });
+let abrirDepois = null; /* lançamento para abrir depois de trocar de mês (veio da busca) */
+window.addEventListener('hashchange', () => {
+  closeModal(); window.scrollTo(0, 0); render();
+  if (abrirDepois) {
+    const l = S.d?.lanc.find((x) => x.id === abrirDepois);
+    abrirDepois = null;
+    if (l) requestAnimationFrame(() => requestAnimationFrame(() => openModal(janelaEditar(l, S.d))));
+  }
+});
 
 /* ───── abrir o app ───── */
 function startup() {

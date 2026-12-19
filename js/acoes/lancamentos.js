@@ -75,7 +75,7 @@ export function repetir(id, mes) {
 
 /** O dicionário aprende: `palavra` → `cat`. Também arruma a categoria dos lançamentos SEM categoria que têm essa palavra. */
 export function aprender(lado, palavra, cat) {
-  const p = norm(palavra).replace(/[^A-Z0-9& ]/g, ' ').replace(/\s+/g, ' ').trim();
+  const p = norm(palavra).replace(/[^A-Z0-9&* ]/g, ' ').replace(/\s+/g, ' ').trim();
   if (!p) return false;
   return commit('palavra nova', (d) => {
     if (!d.cats[lado].includes(cat)) return false;

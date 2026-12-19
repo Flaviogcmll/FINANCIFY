@@ -1,11 +1,11 @@
 // FINANÇAS — modo offline. Guarda os ARQUIVOS do app no aparelho: abre sem internet. Os DADOS não passam por aqui.
 // Arquivo novo usado pelo app → entra na lista ARQ e a versão V muda.
-const V = 'financas-v1-0';
+const V = 'financas-v1-1';
 const ARQ = ['./', 'index.html', 'manifest.json', 'css/app.css',
   'js/app.js', 'js/util.js', 'js/store.js', 'js/padrao.js', 'js/ui.js', 'js/backup.js',
-  'js/regras.js', 'js/regras/base.js',
+  'js/regras.js', 'js/regras/base.js', 'js/regras/busca.js',
   'js/acoes.js', 'js/acoes/nucleo.js', 'js/acoes/lancamentos.js', 'js/acoes/ajustes.js',
-  'js/views/mes.js', 'js/views/ano.js', 'js/views/ajustes.js',
+  'js/views/mes.js', 'js/views/ano.js', 'js/views/ajustes.js', 'js/views/busca.js',
   'assets/fonts/jersey10-latin.woff2', 'assets/fonts/jersey10-latin-ext.woff2',
   'assets/icon-192.png', 'assets/icon-512.png', 'assets/icon-maskable-512.png'];
 /* cada arquivo é guardado sozinho: se um faltar, os outros ficam guardados mesmo assim */

@@ -2,7 +2,8 @@
 // Trocar TODOS os dados sempre passa por trocarTudo() (store.js), que guarda uma cópia do estado atual antes.
 import { S, trocarTudo, lerBackup } from './store.js';
 import { migrar, limparHistorico } from './acoes.js';
-import { today } from './util.js';
+import { today, norm } from './util.js';
+import { DIC_GASTO, DIC_GANHO } from './padrao.js';
 
 /** o arquivo é um JSON com { app: 'financas', ... }. Devolve o erro em português ou '' se está bom. */
 export function validar(d) {
@@ -29,6 +30,14 @@ export async function importarArquivo(file) {
   const erro = validar(d);
   if (erro) return { ok: false, erro };
   delete d.exportadoEm;
+  /* arquivo vindo da planilha: as palavras genéricas do app entram junto (as da planilha vencem) */
+  if (d.dicPlanilha) {
+    for (const [lado, base] of [['gasto', DIC_GASTO], ['ganho', DIC_GANHO]]) {
+      const tem = new Set((d.dic[lado] ||= []).map((x) => norm(x.p).replace(/\*$/, '')));
+      for (const x of base) if (!tem.has(norm(x.p))) d.dic[lado].push({ ...x });
+    }
+    delete d.dicPlanilha;
+  }
   migrar(d);
   trocarTudo(d, 'importar');
   limparHistorico();
