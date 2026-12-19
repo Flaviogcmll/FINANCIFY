@@ -1,7 +1,9 @@
 // CARTÕES EXTRAS DA TELA MÊS: assinaturas do mês (com sugestões), a receber e anotações do mês.
 // E o cartão de ASSINATURAS dos AJUSTES (a lista inteira, para editar).
 import { S } from '../store.js';
+import { fig, fala, POSE_AVISO } from '../elenco.js';
 import * as R from '../regras.js';
+import { dobra } from '../ui.js';
 import { esc, brl, fmtDM, thisMonth, today, MES3, valorCampo } from '../util.js';
 import { ui } from '../store.js';
 
@@ -18,9 +20,15 @@ export function consultorCard(m) {
   if (!lista.length) return '';
   const top = lista.filter((a) => a.nivel !== 'ok').slice(0, 3);
   const mostrar = top.length ? top : lista.slice(0, 1);
+  const [primeiro, ...resto] = mostrar;
+  /* o PRIMO fala o aviso mais importante; a pose dele muda com o nível (feliz · normal · lendo · nervoso soltando fumaça) */
   return `<details class="card consultor" ${ui.get('consultor', true) ? 'open' : ''} data-ui="consultor">
     <summary class="card-h"><h2>CONSULTOR</h2><span class="muted">${top.length ? `${top.length} ${top.length === 1 ? 'aviso' : 'avisos'}` : 'tudo em ordem'}</span></summary>
-    <ul class="avisos">${mostrar.map(aviso).join('')}</ul>
+    <div class="quem">
+      ${fig('primo', POSE_AVISO[primeiro.nivel] || 1, 'quem-fig', 'PRIMO, o consultor (toque para uma dica)')}
+      <div class="quem-fala aviso-c ${primeiro.nivel}"><b>${esc(primeiro.titulo)}</b><span>${esc(primeiro.texto)}</span><small class="primo-dica">PRIMO: ${esc(fala('primo'))}</small></div>
+    </div>
+    ${resto.length ? `<ul class="avisos">${resto.map(aviso).join('')}</ul>` : ''}
     ${lista.length > mostrar.length ? '<a class="dica mais-av" href="#metas">ver todos os avisos em METAS →</a>' : ''}
   </details>`;
 }
@@ -43,8 +51,7 @@ export function assinCard(m) {
   const sug = m >= hoje ? R.sugestoesAssinatura(d, hoje).slice(0, 3) : [];
   if (!lista.length && !sug.length) return '';
   const falta = lista.filter((x) => !x.lancada);
-  return `<section class="card assin">
-    <header class="card-h"><h2>ASSINATURAS DO MÊS</h2>${lista.length ? `<span class="muted">${lista.length - falta.length}/${lista.length} lançadas</span>` : ''}</header>
+  return dobra('assin', 'assin', `<h2>ASSINATURAS DO MÊS</h2>${lista.length ? `<span class="muted">${lista.length - falta.length}/${lista.length} lançadas</span>` : ''}`, `
     ${lista.length ? `<ul class="mini-l">${lista.map(({ a, lancada }) => `<li>
       <span class="ml-n">${esc(a.nome)}${a.cobra !== 'MENSAL' ? ` <small class="chip">${cobraNome(a.cobra)}</small>` : ''}</span>
       <span class="num">${brl(a.valor)}</span>
@@ -56,15 +63,14 @@ export function assinCard(m) {
       <span class="ml-b"><button class="btn sm" data-act="assin-sim" data-nome="${esc(x.nome)}" data-valor="${x.valor}" data-cat="${esc(x.cat)}" data-pg="${x.pg}" data-tipo="${x.tipo}">SIM</button>
       <button class="btn sm ghost" data-act="assin-nao" data-nome="${esc(x.nome)}" aria-label="não é assinatura">NÃO</button></span>
     </li>`).join('')}</ul>` : ''}
-  </section>`;
+  `);
 }
 
 export function receberCard(m) {
   const d = S.d, hoje = thisMonth(), lista = R.receberDoMes(d, m, hoje);
   const falta = lista.filter((r) => !r.recebido).reduce((s, r) => s + r.valor, 0);
   const ultimoDia = new Date(+m.slice(0, 4), +m.slice(5, 7), 0).getDate();
-  return `<section class="card receber">
-    <header class="card-h"><h2>A RECEBER</h2>${falta ? `<span class="num falta-rec">falta ${brl(falta)}</span>` : ''}</header>
+  return dobra('receber', 'receber postit', `<h2>A RECEBER</h2>${falta ? `<span class="num falta-rec">falta ${brl(falta)}</span>` : ''}`, `
     ${lista.length ? `<ul class="mini-l">${lista.map((r) => `<li class="${r.recebido ? 'feito' : r.vence.slice(0, 7) < m ? 'atrasado' : ''}">
       <span class="ml-n">${esc(r.quem)} <small class="muted">${r.recebido ? 'recebido' : (r.vence.slice(0, 7) < m ? 'ATRASADO · ' : 'vence ') + fmtDM(r.vence)}</small></span>
       <span class="num">${brl(r.valor)}</span>
@@ -76,14 +82,13 @@ export function receberCard(m) {
       <input class="inp" type="date" name="vence" value="${m}-${String(ultimoDia).padStart(2, '0')}" required aria-label="vence em">
       <button class="btn sm" type="submit">ANOTAR</button>
     </form>
-  </section>`;
+  `);
 }
 
 export function notasCard(m) {
-  return `<section class="card notas">
-    <header class="card-h"><h2>ANOTAÇÕES DO MÊS</h2></header>
+  return dobra('notas', 'notas postit', '<h2>ANOTAÇÕES DO MÊS</h2>', `
     <textarea class="inp area" data-nota="${m}" rows="3" maxlength="4000" placeholder="o que aconteceu neste mês? (salva sozinho)" aria-label="anotações do mês">${esc(S.d.notas?.[m] || '')}</textarea>
-  </section>`;
+  `);
 }
 
 /* ───── AJUSTES: a lista de assinaturas ───── */

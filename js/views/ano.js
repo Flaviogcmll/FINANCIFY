@@ -4,6 +4,7 @@ import * as R from '../regras.js';
 import { esc, brl, brlCurto, mes3, thisMonth, pct } from '../util.js';
 import { barra } from '../ui.js';
 import { catsCard } from './mes.js';
+import { vitrine } from './vitrine.js';
 
 const tile = (k, v, sub = '', cls = '') => `<div class="tile ${cls}"><span class="tile-k">${k}</span><b class="tile-v num">${v}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
 
@@ -37,10 +38,10 @@ export function renderAno(ano) {
       <span class="mc-l fraco"><i>guardado</i><span class="num">${brlCurto(r.sobra)}</span></span>`}
     </a>`;
   }).join('');
-  return `<div class="nav-per">
+  return `${vitrine('ano', `<div class="nav-per">
     <a class="btn sm" href="#ano/${ano - 1}" aria-label="ano anterior">◄</a><h1>${ano}</h1><a class="btn sm" href="#ano/${ano + 1}" aria-label="próximo ano">►</a>
     ${String(ano) !== hoje.slice(0, 4) ? `<a class="btn sm ghost" href="#ano/${hoje.slice(0, 4)}">HOJE</a>` : ''}
-  </div>
+  </div>`, tot.n ? `guardado no fim do ano: ${brl(tot.sobra)}` : '')}
   <section class="tiles" aria-label="painel do ano">
     ${tile('ENTROU NO ANO', brl(tot.entrou), tot.ativos ? `média ${brl(tot.mediaEntrou)}/mês` : '', 'ganho')}
     ${tile('SAIU NO ANO', brl(tot.saiu), tot.ativos ? `média ${brl(tot.mediaGasto)}/mês` : '', 'gasto')}

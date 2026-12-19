@@ -14,6 +14,7 @@ export const AVISOS = {
   categoria: 'Categoria que disparou em relação à média',
   assinatura: 'Assinatura lançada com valor diferente',
   banco: 'Lembrete de conferir o saldo do banco',
+  virada: 'Mês novo: como o mês passado fechou',
 };
 const ORDEM = { ruim: 0, atencao: 1, info: 2, ok: 3 };
 
@@ -75,6 +76,16 @@ export function consultor(d, hoje, off = [], key = null) {
   /* assinatura com valor diferente */
   for (const { a, lancada } of assinaturasDoMes(d, m)) {
     if (lancada && lancada.valor !== a.valor) { add('assinatura', 'info', `${a.nome} MUDOU DE PREÇO`, `Veio ${brl(lancada.valor)}; o cadastrado é ${brl(a.valor)}. Atualize em AJUSTES → ASSINATURAS.`); break; }
+  }
+  /* capítulo novo: nos 5 primeiros dias, o mês passado fecha como um espelho (frase verdadeira, sem bronca) */
+  const passado = addMes(m, -1), rp = resumoMes(d, passado, key);
+  if (dia <= 5 && rp.n > 0) {
+    const nomeP = MESES[+passado.slice(5, 7) - 1].toLowerCase();
+    const outros = [];
+    for (let k = 1; k <= 11; k++) { const rr = resumoMes(d, addMes(passado, -k), key); if (rr.n) outros.push(rr.guardei); }
+    const melhor = outros.length >= 3 && rp.guardei > 0 && outros.every((g) => rp.guardei > g);
+    if (rp.guardei >= 0) add('virada', 'ok', melhor ? `${nomeP.toUpperCase()}: MELHOR MÊS DO ANO` : `MÊS NOVO, FOLHA NOVA`, `${nomeP[0].toUpperCase() + nomeP.slice(1)} fechou guardando ${brl(rp.guardei)}${melhor ? ', o maior dos últimos 12 meses' : ''}. Bora repetir.`);
+    else add('virada', 'info', 'MÊS NOVO, FOLHA NOVA', `${nomeP[0].toUpperCase() + nomeP.slice(1)} tirou ${brl(-rp.guardei)} da reserva. Acontece: um mês não define o ano. Este começa agora.`);
   }
   /* conferir o banco */
   const antM = addMes(m, -1);

@@ -95,3 +95,27 @@ export function setBanco(mes, valor) {
     return true;
   });
 }
+
+/** Muda vários lançamentos de uma vez (seleção): campos = { cat } | { tipo } | { pg }. Ganho não recebe tipo nem pg. Um desfazer só. */
+export function editarVarios(ids, campos) {
+  const set = new Set(ids);
+  return commit(`${set.size} lançamentos`, (d) => {
+    let n = 0;
+    for (const l of d.lanc) {
+      if (!set.has(l.id)) continue;
+      if ('cat' in campos && d.cats[l.lado].includes(campos.cat)) { l.cat = campos.cat; n++; }
+      if ('tipo' in campos && l.lado === 'gasto') { l.tipo = campos.tipo; n++; }
+      if ('pg' in campos && l.lado === 'gasto') { l.pg = campos.pg; n++; }
+    }
+    return n || false;
+  });
+}
+/** Apaga vários de uma vez (um desfazer só) */
+export function apagarVarios(ids) {
+  const set = new Set(ids);
+  return commit(`${set.size} apagados`, (d) => {
+    const n = d.lanc.length;
+    d.lanc = d.lanc.filter((l) => !set.has(l.id));
+    return n - d.lanc.length || false;
+  });
+}

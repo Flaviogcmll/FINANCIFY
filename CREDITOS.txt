@@ -9,3 +9,16 @@ Fonte do texto: Roboto Mono (Google Fonts, carregada da internet; Apache License
 
 Ícone do app (moeda em pixel art): arte original, gerada por tools/icones.py.
 Padrões de fundo (pontinhos das abas e textura do botão): arte original do app irmão GAMIFY, do mesmo dono.
+
+── Rodada 5 (a cara do GAMIFY) ──
+Personagens (PRIMO, EVE LÃ, ROSEMIA, MEGG DE FÁTIMA, CAJULINA) e imagens do topo das abas: artes do app GAMIFY, do mesmo dono,
+  geradas por IA de imagem com a direção dele (folhas aprovadas, recortadas pelo GAMIFY). Pasta assets/elenco e assets/topo.
+Sons curtos, CC0 (domínio público):
+  - k-moedas, k-pano, k-livro, k-sino, k-plim ← pacotes do KENNEY (www.kenney.nl): "RPG Audio" (handleCoins, cloth1, bookFlip1),
+    "Impact Sounds" (impactBell_heavy_001) e "Interface Sounds" (pluck_002). Convertidos para mp3 mono.
+  - roinc ← "Pig Oink" (qubodup) https://freesound.org/people/qubodup/sounds/442906/ (remix de "Angry Pig Oinking", Jofae, CC0).
+Músicas, CC0 (domínio público), do OpenGameArt.org, volume igualado (as mesmas do GAMIFY):
+  - assets/musica/mes.mp3 ← "Bossa Town" (KarateStudios) https://opengameart.org/content/bossa-town
+  - assets/musica/ano.mp3 ← "Apple Cider" (Zane Little Music) https://opengameart.org/content/apple-cider
+  - assets/musica/metas.mp3 ← "Chill lofi inspired [loop edit]" (omfgdude, loop de qubodup) https://opengameart.org/content/chill-lofi-inspired-loop-edit
+  - assets/musica/ajustes.mp3 ← "Meadow Thoughts" (Écrivain) https://opengameart.org/content/meadow-thoughts

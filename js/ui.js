@@ -1,5 +1,6 @@
 // PEÇAS DE TELA: janela (modal), perguntas, avisos (toast) e pedaços de HTML repetidos.
 import { esc } from './util.js';
+import { ui } from './store.js';
 
 /* ───── janela ───── */
 let fechaAtual = null;
@@ -79,5 +80,8 @@ export function toast(html, tipo = '') {
 /** botões de escolha única (rádio com cara de botão) */
 export const seg = (name, opcoes, valor) => `<div class="seg" role="radiogroup">${opcoes.map((o) =>
   `<label class="${o.cls || ''}"><input type="radio" name="${name}" value="${esc(o.v)}" ${String(o.v) === String(valor) ? 'checked' : ''}><span>${esc(o.label)}</span></label>`).join('')}</div>`;
+/** cartão que recolhe (toque no título), lembrado em financas-ui:rec:<id>. head = o miolo do cabeçalho; body = o resto */
+export const dobra = (id, cls, head, body) => `<details class="card dobra ${cls}" data-ui="rec:${id}" ${ui.get('rec:' + id, true) ? 'open' : ''}>
+    <summary class="card-h">${head}</summary>${body}</details>`;
 /** barra de proporção (0..1) */
 export const barra = (frac, cls = '') => `<span class="bar ${cls}"><i style="width:${Math.max(0, Math.min(100, frac * 100)).toFixed(1)}%"></i></span>`;

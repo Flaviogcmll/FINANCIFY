@@ -2,9 +2,10 @@
 import { S, ui } from '../store.js';
 import * as R from '../regras.js';
 import { esc, brl, nomeMes, addMes, thisMonth, fmtDM, pct, valorCampo } from '../util.js';
-import { seg, barra } from '../ui.js';
+import { seg, barra, dobra } from '../ui.js';
 import { TIPOS } from '../padrao.js';
 import { assinCard, receberCard, notasCard, consultorCard } from './extras.js';
+import { vitrine } from './vitrine.js';
 
 const ORDENS = [{ v: 'ordem', label: 'ORDEM' }, { v: 'valor', label: 'MAIOR' }, { v: 'cat', label: 'CATEGORIA' }];
 
@@ -86,20 +87,21 @@ function lista(m, d) {
 const kv = (k, v, cls = '') => `<div class="kv ${cls}"><span>${k}</span><b class="num">${v}</b></div>`;
 
 function resumo(m, d, r) {
+  const gm = R.janela(d, m, S._epoch).gastoMedio; /* gasto médio por mês (últimos 12 meses) para virar "dias de liberdade" */
   const guardou = r.guardei >= 0;
-  return `<section class="card resumo">
-    <header class="card-h"><h2>RESUMO DO MÊS</h2></header>
+  return dobra('resumo', 'resumo', '<h2>RESUMO DO MÊS</h2>', `
     ${kv('SOBRA DO MÊS PASSADO', brl(r.inicio), 'fraco')}
     ${kv('+ ENTROU', brl(r.entrou), 'ganho')}
     ${kv('− SAIU', brl(r.saiu), 'gasto')}
     ${kv('= SOBRA PRO MÊS QUE VEM', brl(r.sobra), 'total')}
     ${kv(guardou ? 'GUARDEI ESTE MÊS' : 'TIREI DA RESERVA', brl(Math.abs(r.guardei)), guardou ? 'ok' : 'ruim')}
+    ${guardou && r.guardei > 0 && gm > 0 ? `<p class="dias-lib">= <b>${Math.round(r.guardei / (gm / 30))} dias</b> do seu gasto guardados</p>` : ''}
     <hr>
     ${kv(`BESTEIRA <small>${pct(r.best, r.saiu)}% do gasto</small>`, brl(r.best), pct(r.best, r.saiu) > 20 ? 'atencao' : '')}
     ${kv('MULHER', brl(r.mul))}
     ${kv(`NO CRÉDITO <small>${pct(r.cred, r.saiu)}%</small>`, brl(r.cred), 'cred')}
     ${r.parcVem ? kv('PARCELAS QUE AINDA VÊM', brl(r.parcVem)) : ''}
-  </section>`;
+  `);
 }
 
 function banco(m, r) {
@@ -110,29 +112,27 @@ function banco(m, r) {
       : d < 0 ? `<p class="st ruim">${brl(-d)} DE GASTO QUE NÃO FOI ANOTADO</p>`
         : `<p class="st atencao">${brl(d)} ENTROU SEM ANOTAR</p>`;
   }
-  return `<form class="card banco" data-form="banco" autocomplete="off">
-    <header class="card-h"><h2>CONFERIR COM O BANCO</h2></header>
+  return dobra('banco', 'banco', '<h2>CONFERIR COM O BANCO</h2>', `<form data-form="banco" autocomplete="off">
     <div class="row"><input class="inp grow" name="saldo" inputmode="decimal" placeholder="saldo real no banco" value="${r.banco != null ? valorCampo(r.banco) : ''}" aria-label="saldo real no banco">
       <button class="btn sm" type="submit">OK</button>${r.banco != null ? '<button class="btn sm ghost" type="button" data-act="banco-limpa">LIMPAR</button>' : ''}</div>
     ${r.banco != null ? `<p class="dica">Pela planilha daria ${brl(r.sobraCalc)}.</p>` : ''}
     ${st}
-  </form>`;
+  </form>`);
 }
 
 export function catsCard(titulo, obj, total, cls = '', extra = null) {
   const cs = R.ordenarCats(obj);
   if (!cs.length) return '';
   const max = cs[0][1];
-  return `<section class="card cats ${cls}">
-    <header class="card-h"><h2>${titulo}</h2></header>
+  return dobra('cats-' + titulo.replace(/[^A-Z]/g, '').toLowerCase(), 'cats ' + cls, `<h2>${titulo}</h2>`, `
     <ul class="catlist">${cs.map(([c, v]) => `<li><span class="cat-n">${esc(c)}</span><span class="cat-v num">${brl(v)}<small>${pct(v, total)}%${extra ? ' · ' + extra(c, v) : ''}</small></span>${barra(v / max)}</li>`).join('')}</ul>
-  </section>`;
+  `);
 }
 
 export function renderMes(m) {
   const d = S.d, r = R.resumoMes(d, m, S._epoch);
   const naoClass = r.semCat ? `<p class="aviso">${r.semCat} gasto${r.semCat > 1 ? 's' : ''} sem categoria. Toque em <b>? CATEGORIA</b> para ensinar o app.</p>` : '';
-  return `${mesNav(m)}
+  return `${vitrine('mes', mesNav(m), r.n ? `${r.n} lançamento${r.n > 1 ? 's' : ''} · sobra pro mês que vem ${brl(r.sobra)}` : 'Nada lançado ainda neste mês.')}
   ${consultorCard(m)}
   <div class="tela-mes">
     <div class="col-a">${formLancar(m, d)}${naoClass}${lista(m, d)}</div>

@@ -114,6 +114,50 @@ const ok = (cond, msg) => { console.log((cond ? '  ✓ ' : '  ✗ ') + msg); if 
   await p.waitForTimeout(300);
   ok((await p.textContent('.meta h2')) === 'RESERVA DE TESTE', 'editar meta');
 
+  console.log('6b. cara do GAMIFY: banner, PRIMO, seleção, recolher, botão +');
+  await p.goto(BASE + '#mes/2026-12');
+  await p.waitForSelector('.vitrine');
+  await p.waitForTimeout(300); /* o redesenho acontece no próximo quadro */
+  ok(await p.isVisible('.vitrine .balao') && (await p.textContent('.vitrine .balao')).includes('EVE LÃ'), 'banner do MÊS com a EVE LÃ falando');
+  ok(await p.isVisible('.consultor img.elenco[data-quem="primo"]'), 'PRIMO no cartão do consultor');
+  const fala1 = await p.textContent('.vitrine .balao');
+  await p.click('.vitrine img.elenco');
+  ok((await p.textContent('.vitrine .balao')) !== fala1, 'tocar no personagem troca a fala');
+  const bgGanho = await p.$eval('.lanc.ganho', (e) => getComputedStyle(e).backgroundColor);
+  ok(bgGanho !== 'rgba(0, 0, 0, 0)', `linha de ganho com fundo verde transparente (${bgGanho})`);
+  const botoes = await p.$$('.lanc.gasto .lanc-main');
+  await botoes[0].click({ modifiers: ['Shift'] });
+  await botoes[1].click({ modifiers: ['Shift'] });
+  ok((await p.textContent('.selbar')).includes('2 selecionados'), 'Shift + clique seleciona 2 e mostra a barra');
+  await p.click('.selbar [data-act="sel-tipo"]');
+  await p.click('.modal button:has-text("MULHER")');
+  await p.waitForTimeout(300);
+  ok((await p.$$('.lanc.t-MUL')).length >= 2 && !(await p.$('.selbar')), 'TIPO de vários de uma vez (e a barra some)');
+  await p.click('[data-act="desfazer"]');
+  await p.click('details.resumo > summary');
+  await p.waitForTimeout(200);
+  ok(!(await p.isVisible('.resumo .kv.total')), 'cartão RESUMO recolhe com um toque no título');
+  await p.click('details.resumo > summary');
+  await p.click('.vit-tog');
+  await p.waitForTimeout(200);
+  ok(await p.isVisible('.vitrine.shut'), 'banner recolhe');
+  await p.click('.vit-tog');
+  await p.waitForTimeout(200);
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await p.click('.fab');
+  await p.waitForTimeout(600);
+  ok(await p.evaluate(() => document.activeElement?.name === 'nome'), 'botão + do celular leva ao campo de lançar');
+  await p.goto(BASE + '#metas');
+  await p.waitForTimeout(300);
+  ok((await p.textContent('.vitrine .balao')).includes('MEGG'), 'METAS com a MEGG DE FÁTIMA');
+  await p.goto(BASE + '#ajustes');
+  await p.waitForTimeout(300);
+  ok((await p.textContent('.vitrine .balao')).includes('CAJULINA'), 'AJUSTES com a CAJULINA');
+  await p.goto(BASE + '#ano/2026');
+  await p.waitForTimeout(300);
+  ok((await p.textContent('.vitrine .balao')).includes('ROSEMIA'), 'ANO com a ROSEMIA');
+
   console.log('7. telas em 390 px e 1366 px');
   for (const [w, h, n] of [[390, 844, 'cel'], [1366, 800, 'pc']]) {
     await p.setViewportSize({ width: w, height: h });

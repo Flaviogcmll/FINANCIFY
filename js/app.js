@@ -11,6 +11,8 @@ import { renderAno } from './views/ano.js';
 import { renderAjustes, renderBoasVindas } from './views/ajustes.js';
 import { janelaBusca, resultadosBusca } from './views/busca.js';
 import { renderMetas, janelaMeta } from './views/metas.js';
+import { sfx, musica, trocaSom, trocaMusica, somOn, musicaOn } from './som.js';
+import { fala, NOMES } from './elenco.js';
 import { janelaAssin } from './views/extras.js';
 import { baixar, importarArquivo, restaurar } from './backup.js';
 import { sincronizar, sincronizarLogo, ligarDrive, onDrive, driveOn, driveEstado, desconectar, salvarId } from './drive.js';
@@ -50,6 +52,8 @@ function topo() {
       ${S.d ? '<button class="btn sm ico" data-act="busca" title="buscar lançamentos (Ctrl+K)" aria-label="buscar">⌕</button>' : ''}
       <button class="btn sm ico" data-act="desfazer" ${u.undo ? '' : 'disabled'} title="desfazer ${esc(u.prox)} (Ctrl+Z)" aria-label="desfazer">↩</button>
       <button class="btn sm ico" data-act="refazer" ${u.redo ? '' : 'disabled'} title="refazer ${esc(u.proxRedo)} (Ctrl+Y)" aria-label="refazer">↪</button>
+      <button class="btn sm ico" data-act="som-troca" title="${somOn() ? 'silenciar os sons' : 'ligar os sons'}" aria-label="sons ${somOn() ? 'ligados' : 'desligados'}">${somOn() ? '🔊' : '🔇'}</button>
+      <button class="btn sm ico so-pc ${musicaOn() ? 'on' : ''}" data-act="musica-troca" title="${musicaOn() ? 'desligar a música' : 'ligar a música'}" aria-label="música">♫</button>
       <button class="btn sm ico" data-act="tema-troca" title="dia / noite" aria-label="trocar dia e noite">${document.documentElement.dataset.mode === 'night' ? '☾' : '☀'}</button>
     </span>`;
 }
@@ -92,6 +96,9 @@ function renderJa() {
   else if (r.aba === 'ajustes') main.innerHTML = renderAjustes();
   else if (r.aba === 'metas') main.innerHTML = renderMetas();
   else main.innerHTML = renderMes(r.arg);
+  musica(S.d ? r.aba : '');
+  if (r.aba !== 'mes') limparSel(); else pintarSel();
+  document.body.classList.toggle('com-fab', !!S.d);
 
   for (const [k, v] of Object.entries(guardado)) { const el = main.querySelector(`[data-keep][name="${k}"]`); if (el && !el.value) el.value = v; }
   if (focoNome) {
@@ -110,7 +117,45 @@ function ladoDoForm(form) {
 
 /* ───── cliques ───── */
 const ACTIONS = {
-  desfazer() { const l = A.desfazer(); if (l) toast(`↩ desfeito: ${esc(l)}`); },
+  desfazer() { const l = A.desfazer(); if (l) { sfx('plim'); toast(`↩ desfeito: ${esc(l)}`); } },
+  'som-troca'() { trocaSom(); render(); if (somOn()) sfx('plim'); },
+  'musica-troca'() { trocaMusica(rota().aba); topo(); render(); },
+  vitrine(el) { const k = 'vit:' + el.dataset.aba; ui.set(k, !ui.get(k, false)); render(); },
+  /* tocar num personagem: ele fala outra coisa (o PRIMO dá o roinc dele) */
+  fala(el) {
+    const quem = el.dataset.quem, frase = fala(quem, true);
+    if (quem === 'primo') sfx('roinc');
+    const balao = el.parentElement.querySelector('.balao, .primo-dica');
+    if (balao) balao.innerHTML = quem === 'primo' && balao.classList.contains('primo-dica') ? `PRIMO: ${esc(frase)}` : `<b>${esc(NOMES[quem] || '')}</b> ${esc(frase)}`;
+    el.classList.remove('pula'); void el.offsetWidth; el.classList.add('pula');
+  },
+  /* botão + do celular: vai até o formulário de lançar */
+  'mais-lancar'() {
+    if (rota().aba !== 'mes') { location.hash = '#mes'; setTimeout(() => ACTIONS['mais-lancar'](), 120); return; }
+    const f = $('#main .lancar');
+    if (!f) return;
+    f.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setTimeout(() => f.querySelector('[name="nome"]')?.focus(), 350);
+  },
+  /* seleção de vários lançamentos */
+  'sel-limpar'() { limparSel(); },
+  async 'sel-cat'() {
+    const ls = [...SEL].map((id) => S.d.lanc.find((l) => l.id === id)).filter(Boolean), lado = ls.every((l) => l.lado === 'ganho') ? 'ganho' : 'gasto';
+    const v = await escolher('CATEGORIA DOS SELECIONADOS', `${ls.length} lançamento(s)`, S.d.cats[lado].map((c) => ({ v: c, label: c })));
+    if (v) { A.editarVarios([...SEL], { cat: v }); limparSel(); toast(`categoria: ${esc(v)} · desfazer no ↩`, 'good'); }
+  },
+  async 'sel-tipo'() {
+    const v = await escolher('TIPO DOS SELECIONADOS', 'Só vale para os gastos.', [{ v: 'NEC', label: 'NECESSÁRIO' }, { v: 'BES', label: 'BESTEIRA' }, { v: 'MUL', label: 'MULHER' }]);
+    if (v) { A.editarVarios([...SEL], { tipo: v }); limparSel(); }
+  },
+  async 'sel-pg'() {
+    const v = await escolher('PAGAMENTO DOS SELECIONADOS', 'Só vale para os gastos.', [{ v: 'C', label: 'CRÉDITO' }, { v: 'D', label: 'DÉBITO/PIX' }]);
+    if (v) { A.editarVarios([...SEL], { pg: v }); limparSel(); }
+  },
+  async 'sel-apagar'() {
+    if (!(await ask(`APAGAR ${SEL.size}?`, 'Dá para desfazer no ↩.', 'APAGAR', true))) return;
+    const n = A.apagarVarios([...SEL]); limparSel(); if (n) toast(`${n} apagados · desfazer no ↩`);
+  },
   refazer() { const l = A.refazer(); if (l) toast(`↪ refeito: ${esc(l)}`); },
   'tema-troca'() { setTema(document.documentElement.dataset.mode === 'night' ? 'dia' : 'noite'); },
   fechar() { closeModal(); },
@@ -216,6 +261,7 @@ const FORMS = {
     form.reset();
     for (const el of form.querySelectorAll('[data-keep]')) el.value = '';
     const l = S.d.lanc.find((x) => x.id === ids[0]);
+    sfx(lado === 'ganho' ? 'ganho' : 'gasto');
     toast(`${lado === 'ganho' ? '+' : '−'} ${brl(valor)} ${esc(l.nome)}${ids.length > 1 ? ` · ${ids.length} parcelas` : ''}`, 'good');
     renderJa();
     $('#main [name="nome"]')?.focus({ preventScroll: true });
@@ -244,6 +290,8 @@ const FORMS = {
     const v = parseValor(f.saldo);
     if (v == null) { toast('Saldo inválido. Ex.: 1.234,56', 'bad'); return; }
     A.setBanco(rota().arg, v);
+    const r = R.resumoMes(S.d, rota().arg, S._epoch);
+    if (r.diff != null && Math.abs(r.diff) < 1) { sfx('sino'); toast('CONFERE COM O BANCO ✓ Tá pago!', 'good'); }
   },
   meta(f, form) {
     const R2 = R.CALCS[f.calc] || R.CALCS.manual;
@@ -304,6 +352,10 @@ function abrirCategoria(id) {
 document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-act]');
   if (!el || el.disabled) return;
+  /* seleção: Shift/Ctrl + clique (PC), segurar (celular) ou qualquer toque enquanto já há selecionados */
+  if (el.dataset.act === 'editar' && (e.shiftKey || e.ctrlKey || e.metaKey || SEL.size || segurou)) {
+    e.preventDefault(); if (!segurou) alternaSel(el.dataset.id); segurou = false; return;
+  }
   const fn = ACTIONS[el.dataset.act];
   if (!fn) return;
   e.preventDefault();
@@ -367,14 +419,60 @@ document.addEventListener('keydown', (e) => {
   if (mod && !digitando && (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey))) { e.preventDefault(); ACTIONS.refazer(); }
 });
 let abrirDepois = null; /* lançamento para abrir depois de trocar de mês (veio da busca) */
+let rotaAntes = location.hash;
 window.addEventListener('hashchange', () => {
   closeModal(); window.scrollTo(0, 0); render();
+  if (/^#(mes|ano)\//.test(location.hash) && location.hash.split('/')[0] === rotaAntes.split('/')[0]) sfx('folha'); /* virou a folha do mês/ano */
+  rotaAntes = location.hash;
   if (abrirDepois) {
     const l = S.d?.lanc.find((x) => x.id === abrirDepois);
     abrirDepois = null;
     if (l) requestAnimationFrame(() => requestAnimationFrame(() => openModal(janelaEditar(l, S.d))));
   }
 });
+
+/* ───── seleção de vários (como no GAMIFY) ───── */
+const SEL = new Set();
+let segurou = false, segT = 0, segXY = null;
+function alternaSel(id) { if (SEL.has(id)) SEL.delete(id); else SEL.add(id); pintarSel(); }
+function limparSel() { SEL.clear(); pintarSel(); }
+function pintarSel() {
+  for (const li of document.querySelectorAll('#main .lanc')) {
+    const id = li.querySelector('[data-id]')?.dataset.id;
+    li.classList.toggle('sel', SEL.has(id));
+  }
+  let bar = document.querySelector('.selbar');
+  if (!SEL.size) { bar?.remove(); return; }
+  const ls = [...SEL].map((id) => S.d?.lanc.find((l) => l.id === id)).filter(Boolean);
+  const tot = ls.reduce((s, l) => s + (l.lado === 'ganho' ? l.valor : -l.valor), 0);
+  if (!bar) { bar = document.createElement('div'); bar.className = 'selbar'; document.body.appendChild(bar); }
+  bar.innerHTML = `<span class="sb-n"><b>${ls.length}</b> selecionado${ls.length > 1 ? 's' : ''} · <span class="num">${tot < 0 ? '−' : '+'} ${brl(Math.abs(tot))}</span></span>
+    <span class="sb-b"><button class="btn sm" data-act="sel-cat">CATEGORIA</button><button class="btn sm" data-act="sel-tipo">TIPO</button><button class="btn sm" data-act="sel-pg">C / D</button>
+    <button class="btn sm danger" data-act="sel-apagar">APAGAR</button><button class="btn sm ghost ico" data-act="sel-limpar" aria-label="cancelar seleção">×</button></span>`;
+}
+/* segurar meio segundo num lançamento (celular) seleciona; mexer o dedo (rolar) cancela */
+document.addEventListener('pointerdown', (e) => {
+  const b = e.target.closest?.('.lanc-main');
+  if (!b || e.pointerType === 'mouse') return;
+  segXY = [e.clientX, e.clientY];
+  clearTimeout(segT);
+  segT = setTimeout(() => { segurou = true; alternaSel(b.dataset.id); navigator.vibrate?.(15); }, 500);
+});
+document.addEventListener('pointermove', (e) => { if (segXY && Math.hypot(e.clientX - segXY[0], e.clientY - segXY[1]) > 10) { clearTimeout(segT); segXY = null; } }, { passive: true });
+document.addEventListener('pointerup', () => { clearTimeout(segT); segXY = null; }, { passive: true });
+document.addEventListener('pointercancel', () => { clearTimeout(segT); segXY = null; segurou = false; }, { passive: true });
+
+/* ───── marco de meta batido: aviso + sininho (só quando sobe; ao abrir o app, só anota) ───── */
+function marcos(calado = false) {
+  if (!S.d?.metas) return;
+  const j = R.janela(S.d, thisMonth(), S._epoch), antes = ui.get('metas-n', {}), agora = {};
+  for (const m of S.d.metas) {
+    const n = R.avaliarMeta(S.d, m, j).n;
+    agora[m.id] = n;
+    if (!calado && antes[m.id] != null && n > antes[m.id]) { sfx('sino'); toast(`🔔 ${n === 4 ? 'META BATIDA' : 'MARCO ' + n + ' BATIDO'}: ${esc(m.nome)}`, 'good'); }
+  }
+  ui.set('metas-n', agora);
+}
 
 /* ───── abrir o app ───── */
 function startup() {
@@ -384,7 +482,9 @@ function startup() {
     if (rodou.length) gravarJa();
     copiaDoDia();
   }
-  A.onMudou(() => { render(); sincronizarLogo(render); });
+  A.onMudou((o) => { render(); sincronizarLogo(render); if (!o?.desfez) marcos(); });
+  marcos(true);
+  if (!document.querySelector('.fab')) document.body.insertAdjacentHTML('beforeend', '<button class="fab" data-act="mais-lancar" aria-label="lançar">+</button>');
   onStatus(() => topo());
   onDrive(() => topo());
   ligarDrive(render);

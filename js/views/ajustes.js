@@ -3,9 +3,11 @@ import { S, chavesBackup, lerBackup, ui } from '../store.js';
 import { esc, brl, valorCampo, thisMonth, nomeMes, norm } from '../util.js';
 import { seg } from '../ui.js';
 import { assinAjustes, consultorAjustes } from './extras.js';
+import { vitrine } from './vitrine.js';
+import { somOn, musicaOn } from '../som.js';
 import { clientId, driveOn, driveEstado } from '../drive.js';
 
-export const VERSAO = '1.3.1';
+export const VERSAO = '1.4';
 
 function cats(lado, titulo) {
   const d = S.d;
@@ -72,7 +74,7 @@ function backups() {
 
 export function renderAjustes() {
   const d = S.d, a = d.ajustes;
-  return `<h1 class="titulo">AJUSTES</h1>
+  return `${vitrine('ajustes', '<div class="nav-per"><h1>AJUSTES</h1></div>', `FINANCIFY ${VERSAO} · ${d.lanc.length} lançamentos guardados`)}
   <div class="tela-aj">
   <div class="col-a">
     <form class="card" data-form="comeco" autocomplete="off">
@@ -88,6 +90,11 @@ export function renderAjustes() {
       <header class="card-h"><h2>APARÊNCIA</h2></header>
       <div data-act-change="tema">${seg('tema', [{ v: 'auto', label: 'AUTOMÁTICO' }, { v: 'dia', label: '☀ DIA' }, { v: 'noite', label: '☾ NOITE' }], ui.get('tema', 'auto'))}</div>
       <p class="dica">Automático: dia das 6 h às 18 h.</p>
+      <div class="actions left">
+        <button class="btn sm ${somOn() ? 'on' : ''}" data-act="som-troca">${somOn() ? '🔊 SONS LIGADOS' : '🔇 SONS DESLIGADOS'}</button>
+        <button class="btn sm ${musicaOn() ? 'on' : ''}" data-act="musica-troca">♫ MÚSICA ${musicaOn() ? 'LIGADA' : 'DESLIGADA'}</button>
+      </div>
+      <p class="dica">Sons curtos ao lançar, virar o mês e bater meta. Música: uma por aba (lofi, domínio público).</p>
     </section>
     <section class="card">
       <header class="card-h"><h2>CATEGORIAS</h2></header>

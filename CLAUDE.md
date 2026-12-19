@@ -23,7 +23,7 @@ Substitui a planilha de Excel do dono (um bloco por mês, uma aba por ano). Visu
 5. No fim de cada resposta: o que mudou, o que NÃO foi testado, próximos passos.
 6. Arte, fontes e sons: só original, CC0 ou CC-BY/OFL com crédito em `CREDITOS.txt`.
 7. Arquivo novo usado pelo app → entra na lista do `sw.js` e a versão `V` do cache muda.
-8. Branches: a decidir com o dono depois que existir uma versão no ar (até lá, direto na `main`). Com o Pages ligado, `main` = app no ar.
+8. Branches: uma branch por rodada (`rodada-N-assunto`); a `main` é o app no ar e só recebe a rodada quando o dono diz "publica".
 
 ## Dados do dono (o mais importante)
 - A planilha do dono, extratos, faturas, backups e números reais NUNCA entram no repositório,
@@ -56,6 +56,16 @@ Substitui a planilha de Excel do dono (um bloco por mês, uma aba por ano). Visu
   (mesmo endereço → mesmo localStorage; chaves `gamify-ui:gclient`). Os dois mudaram: vale o `d.mod` mais novo e o outro vira
   cópia (`financas-bak:antes-nuvem-*` / `antes-drive-perdeu-*`). Aparelho novo/vazio: baixa sem perguntar.
 
+- Rodada 5 (a cara do GAMIFY, sem gamificar): banner de topo por aba com o "lugar" e quem cuida dele (lore do GAMIFY):
+  MÊS = FEIRA/EVE LÃ · ANO = FOLHINHA/ROSEMIA · METAS = REGRAS/MEGG · AJUSTES = CARTÓRIO/CAJULINA. O PRIMO é o consultor
+  (pose pelo nível do aviso: ok 2 · info 1 · atenção 3 · grave 4 = nervoso soltando fumaça). Sons curtos ligados (🔊), música
+  desligada (♫). Fundo transparente nas linhas (ganho verde, besteira laranja, mulher rosa), fitas adesivas, post-its (A RECEBER,
+  ANOTAÇÕES), cartões que recolhem, seleção de vários (Shift/Ctrl+clique, segurar no celular), botão + no celular.
+  Do estudo dos PDFs (pesquisa de gamificação e aulas de recompensa/autocontrole do dono, que têm marca d'água com dados
+  pessoais: NUNCA copiar trechos): perdoar em vez de castigar (sem "você falhou"), "capítulo novo" no começo do mês
+  (aviso `virada`), "dias de liberdade" no resumo (trazer a recompensa de poupar para perto), comemorar cada marco de meta.
+  Artes e sons vêm do GAMIFY (mesmo dono): personagens = `assets/elenco` (NUNCA espelhar), topo = `assets/topo/<aba>-dia|noite.webp`.
+
 ## Mapa do código (`js/`)
 - `app.js` — abre o app, rotas `#mes/AAAA-MM` · `#ano/AAAA` · `#ajustes`, cliques (`data-act` → `ACTIONS`), formulários (`data-form` → `FORMS`),
   `render()` (redesenha tudo e devolve o que estava digitado/foco/rolagem), tema dia/noite (`financas-ui:tema`, fora dos dados).
@@ -73,7 +83,10 @@ Substitui a planilha de Excel do dono (um bloco por mês, uma aba por ano). Visu
   só redesenha os resultados quando os filtros mudam de verdade — senão o toque no resultado se perde).
 - `drive.js` — Google Drive: `sincronizar()`, `sincronizarLogo()` (20 s depois de cada commit), `ligarDrive()` (ao abrir, ao sair/voltar,
   1º toque reconecta). Preferências em `financas-ui:g*` (ID, chave de 1 h, conta, último sync). `store.salvar()` grava `d.mod` (hora da mudança).
-- `ui.js` — janela (`openModal`, `escolher`, `ask`), avisos (`toast`), peças (`seg`, `barra`). `util.js` — datas, meses, dinheiro (`parseValor`, `brl`), `norm`.
+- `elenco.js` — personagens (`fig`, `FALAS`, `fala()` troca por dia e por toque, `ANFITRIAO` por aba, `POSE_AVISO`).
+  `som.js` — `sfx('ganho'|'gasto'|'folha'|'sino'|'plim'|'roinc')`, `musica(aba)` (prefs `financas-ui:som` / `:musica`).
+  `views/vitrine.js` — banner do topo (imagem por URL completa: dentro de variável do CSS o caminho relativo seria lido de `css/`).
+- `ui.js` — janela (`openModal`, `escolher`, `ask`), avisos (`toast`), peças (`seg`, `barra`, `dobra` = cartão que recolhe `financas-ui:rec:<id>`). `util.js` — datas, meses, dinheiro (`parseValor`, `brl`), `norm`.
 - `padrao.js` — categorias, tipos e dicionário GENÉRICO de começo (nada pessoal). `backup.js` — baixar/importar/restaurar.
 - Outros dados: `metas[{id,nome,porque,calc,dir,marcos[4],valor?}]` (marcos na unidade do `CALCS[calc].un`: meses · % 0–100 · centavos · número),
   `assin[{id,nome,valor,cobra:'MENSAL'|'01'..'12',palavra,cat,pg,tipo}]`, `assinIgnorar[]`, `receber[{id,quem,valor,vence,recebido,lancId}]`, `notas{AAAA-MM}`.
@@ -91,6 +104,8 @@ Abrir `http://localhost:8080` (data congelada: `?d=AAAA-MM-DD`). Checar sintaxe:
 O service worker não liga em `localhost` (para não atrapalhar os testes).
 
 ## Versões
+- 1.4 — a cara do GAMIFY: banners com personagens, PRIMO consultor, sons e música, fundo colorido nas linhas, fitas e post-its,
+  cartões que recolhem, seleção de vários (`A.editarVarios`/`apagarVarios`), botão +, aviso "capítulo novo", "dias de liberdade", marco de meta com sininho.
 - 1.3.1 — o nome na tela virou FINANCIFY (título, logo, ícone da tela inicial); chaves internas iguais.
 - 1.3 — CONSULTOR (9 avisos, cartão no MÊS, lista em METAS, liga/desliga em AJUSTES), GOOGLE DRIVE (selo no topo, BAIXAR DO DRIVE na tela vazia); migração `m3-consultor`.
 - 1.2 — aba METAS, assinaturas (sugestão pelo histórico + LANÇAR), A RECEBER, anotações do mês; migração `m2-metas-assin-receber`; o conversor traz as metas da planilha.
