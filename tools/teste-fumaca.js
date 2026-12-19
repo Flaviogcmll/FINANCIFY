@@ -1,0 +1,114 @@
+// Teste de fumaça (valores INVENTADOS). Rodar com o servidor ligado: python3 -m http.server 8080 ; node tools/teste-fumaca.js [pasta-das-fotos]
+// Confere: nenhum erro no console, sem rolagem horizontal em 390 px e 1366 px, contas da sobra, parcelas, categoria que aprende, desfazer.
+const { chromium } = require('playwright');
+const BASE = 'http://localhost:8080/?d=2026-12-19';
+const FOTOS = process.argv[2] || '';
+let falhas = 0;
+const ok = (cond, msg) => { console.log((cond ? '  ✓ ' : '  ✗ ') + msg); if (!cond) falhas++; };
+
+(async () => {
+  const b = await chromium.launch();
+  const p = await b.newPage({ viewport: { width: 390, height: 844 }, locale: 'pt-BR' });
+  const erros = [];
+  p.on('pageerror', (e) => erros.push(String(e)));
+  p.on('console', (m) => { if (m.type() === 'error' && !/fonts\.(googleapis|gstatic)/.test(m.text())) erros.push(m.text()); });
+
+  console.log('1. aparelho vazio → começar');
+  await p.goto(BASE);
+  await p.waitForSelector('[data-form="comecar"]');
+  await p.fill('[name="inicio"]', '2026-11');
+  await p.fill('[name="saldo"]', '1.000,00');
+  await p.click('button:has-text("COMEÇAR")');
+  await p.waitForSelector('[data-form="lancar"]');
+  ok(await p.textContent('.nav-per h1') === 'DEZEMBRO 2026', 'abre no mês de hoje (data congelada)');
+
+  console.log('2. lançar');
+  const lancar = async (nome, valor, extra = {}) => {
+    if (extra.ganho) await p.click('.lancar .l-ganho'); else await p.click('.lancar .l-gasto');
+    if (extra.pg) await p.click(`.lancar input[name="pg"][value="${extra.pg}"] + span`);
+    if (extra.tipo) await p.click(`.lancar input[name="tipo"][value="${extra.tipo}"] + span`);
+    if (extra.parcelas) { if (!(await p.isVisible('.lancar [name="parcelas"]'))) await p.click('.mais > summary'); await p.fill('.lancar [name="parcelas"]', String(extra.parcelas)); }
+    await p.fill('.lancar [name="nome"]', nome);
+    await p.fill('.lancar [name="valor"]', valor);
+    await p.press('.lancar [name="valor"]', 'Enter');
+    await p.waitForTimeout(250);
+  };
+  await lancar('Projeto casa azul', '2.500,00', { ganho: true });
+  await lancar('ifood pizza', '45,90', { pg: 'C', tipo: 'BES' });
+  await lancar('mercado', '210', { pg: 'D', tipo: 'NEC' });
+  await lancar('cadeira gamer', '150,00', { pg: 'C', tipo: 'BES', parcelas: 3 });
+  ok(await p.isVisible('.modal [data-form="categoria"]'), 'nome desconhecido (cadeira gamer) → pergunta a categoria');
+  await p.click('.modal button[value="COMPRAS"]');
+  await p.waitForTimeout(250);
+  await p.waitForTimeout(700); /* o app grava ~0,4 s depois da última mudança */
+  const d = await p.evaluate(() => JSON.parse(localStorage.getItem('financas:dados')));
+  ok(d.lanc.length === 6, `6 linhas (1 ganho + 2 gastos + 3 parcelas): ${d.lanc.length}`);
+  ok(d.lanc.every((l) => Number.isInteger(l.valor)), 'valores guardados em centavos inteiros');
+  ok(d.lanc.find((l) => l.nome === 'IFOOD PIZZA').cat === 'COMIDA FORA', 'IFOOD → COMIDA FORA sozinho');
+  ok(d.lanc.filter((l) => l.parc).map((l) => l.mes).join() === '2026-12,2027-01,2027-02', 'parcelas em dez, jan e fev');
+  ok(d.lanc.filter((l) => l.nome === 'CADEIRA GAMER').every((l) => l.cat === 'COMPRAS'), 'categoria escolhida vale para todas as parcelas');
+  ok(d.dic.gasto.some((x) => x.p === 'CADEIRA' && x.c === 'COMPRAS'), 'aprendeu CADEIRA → COMPRAS');
+  /* sobra: 1000 + 2500 − 45,90 − 210 − 150 = 3094,10 */
+  const total = await p.textContent('.kv.total b');
+  ok(total.includes('3.094,10'), `sobra pro mês que vem = R$ 3.094,10 (${total})`);
+  ok((await p.textContent('.resumo')).includes('300,00'), 'parcelas que ainda vêm = R$ 300,00');
+
+  console.log('3. conferir com o banco');
+  await p.fill('[data-form="banco"] [name="saldo"]', '3.000,00');
+  await p.click('[data-form="banco"] button[type="submit"]');
+  await p.waitForTimeout(250);
+  ok((await p.textContent('.banco .st')).includes('94,10'), 'avisa R$ 94,10 de gasto não anotado');
+
+  console.log('4. desfazer');
+  await p.click('[data-act="desfazer"]');
+  await p.waitForTimeout(250);
+  ok(!(await p.isVisible('.banco .st')), 'desfazer tirou o saldo do banco');
+
+  console.log('5. editar e apagar');
+  await p.click('.lanc-main:has-text("MERCADO")');
+  await p.fill('.modal [name="valor"]', '200');
+  await p.click('.modal button[type="submit"]');
+  await p.waitForTimeout(250);
+  ok((await p.textContent('.kv.total b')).includes('3.104,10'), 'editou mercado para 200 → sobra 3.104,10');
+
+  console.log('6. telas em 390 px e 1366 px');
+  for (const [w, h, n] of [[390, 844, 'cel'], [1366, 800, 'pc']]) {
+    await p.setViewportSize({ width: w, height: h });
+    for (const r of ['#mes/2026-12', '#mes/2027-01', '#ano/2026', '#ano/2027', '#ajustes']) {
+      await p.goto(BASE + r);
+      await p.waitForSelector('#main .card, #main .tile');
+      await p.waitForTimeout(200);
+      const [sw, cw] = await p.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
+      ok(sw <= cw, `${n} ${r}: sem rolagem horizontal (${sw} ≤ ${cw})`);
+      if (FOTOS) await p.screenshot({ path: `${FOTOS}/${n}_${r.replace(/[#/]/g, '_')}.png`, fullPage: true });
+    }
+    await p.goto(BASE + '#ano/2026');
+    await p.click('[data-act="tema-troca"]');
+    await p.waitForTimeout(300);
+    const modo = await p.evaluate(() => document.documentElement.dataset.mode);
+    if (FOTOS) await p.screenshot({ path: `${FOTOS}/${n}_tema-${modo}.png`, fullPage: true });
+    await p.click('[data-act="tema-troca"]');
+    await p.waitForTimeout(200);
+  }
+  console.log('7. backup: baixar, cópia do dia, importar');
+  await p.goto(BASE + '#ajustes');
+  await p.reload();
+  await p.waitForSelector('.baks');
+  ok((await p.textContent('.baks')).includes('CÓPIA DO DIA 19/12'), 'abriu o app → cópia automática do dia');
+  const [dl] = await Promise.all([p.waitForEvent('download'), p.click('[data-act="baixar"]')]);
+  const arq = await dl.path();
+  ok(/financas-backup-2026-12-19\.json$/.test(dl.suggestedFilename()), 'baixou financas-backup-2026-12-19.json');
+  await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('financas:dados')); d.lanc = []; localStorage.setItem('financas:dados', JSON.stringify(d)); });
+  await p.reload();
+  await p.waitForSelector('.baks');
+  await p.setInputFiles('[data-act-change="importar"]', arq);
+  await p.waitForTimeout(500);
+  const n = await p.evaluate(() => JSON.parse(localStorage.getItem('financas:dados')).lanc.length);
+  ok(n === 6, `importou o backup de volta (${n} lançamentos)`);
+  ok(await p.evaluate(() => Object.keys(localStorage).some((k) => k.startsWith('financas-bak:antes-importar'))), 'guardou uma cópia ANTES de importar');
+
+  ok(erros.length === 0, 'nenhum erro no console' + (erros.length ? ': ' + erros.join(' | ') : ''));
+  await b.close();
+  console.log(falhas ? `\n${falhas} FALHA(S)` : '\nTUDO OK');
+  process.exit(falhas ? 1 : 0);
+})();

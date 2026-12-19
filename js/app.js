@@ -1,0 +1,292 @@
+// APP: abre o app, rotas por #hash, cliques (data-act → ACTIONS), formulários (data-form → FORMS) e render().
+// render() redesenha a tela inteira a partir dos dados (guarda o que estava sendo digitado e a rolagem).
+import { S, carregar, copiaDoDia, gravarJa, ui, status, onStatus, trocarTudo } from './store.js';
+import * as A from './acoes.js';
+import * as R from './regras.js';
+import { parseValor, thisMonth, isMes, addMes, esc, brl, uid } from './util.js';
+import { openModal, closeModal, modalAberto, toast, ask, escolher } from './ui.js';
+import { dadosNovos } from './padrao.js';
+import { renderMes, janelaEditar, janelaCategoria } from './views/mes.js';
+import { renderAno } from './views/ano.js';
+import { renderAjustes, renderBoasVindas } from './views/ajustes.js';
+import { baixar, importarArquivo, restaurar } from './backup.js';
+
+const $ = (s, r = document) => r.querySelector(s);
+const ABAS = [
+  { id: 'mes', nome: 'MÊS', ico: '▤' },
+  { id: 'ano', nome: 'ANO', ico: '▦' },
+  { id: 'ajustes', nome: 'AJUSTES', ico: '⚙' },
+];
+
+/* ───── rota: #mes/AAAA-MM · #ano/AAAA · #ajustes ───── */
+function rota() {
+  const [aba, arg] = location.hash.replace(/^#/, '').split('/');
+  if (aba === 'ano') return { aba, arg: /^\d{4}$/.test(arg || '') ? +arg : +thisMonth().slice(0, 4) };
+  if (aba === 'ajustes') return { aba, arg: null };
+  return { aba: 'mes', arg: isMes(arg) ? arg : thisMonth() };
+}
+
+/* ───── tema: dia/noite (preferência da TELA, fora dos dados e do desfazer) ───── */
+export function setTema(t) { ui.set('tema', ['auto', 'dia', 'noite'].includes(t) ? t : 'auto'); render(); }
+function aplicarTema() {
+  const t = ui.get('tema', 'auto'), h = new Date().getHours();
+  const modo = t === 'dia' ? 'day' : t === 'noite' ? 'night' : (h >= 6 && h < 18 ? 'day' : 'night');
+  document.documentElement.dataset.mode = modo;
+  $('meta[name="theme-color"]')?.setAttribute('content', modo === 'night' ? '#211a1b' : '#f3eadc');
+}
+
+/* ───── cabeçalho, abas, barra de baixo ───── */
+function topo() {
+  const u = A.undoState();
+  $('#top').innerHTML = `<a class="logo" href="#mes">FINANÇAS</a>
+    <span class="selo ${status.erro ? 'bad' : ''}" title="${esc(status.erro || 'salvo neste aparelho')}">${status.erro ? '⚠ NÃO SALVOU' : status.salvando ? 'SALVANDO…' : '● SALVO'}</span>
+    <span class="top-acts">
+      <button class="btn sm ico" data-act="desfazer" ${u.undo ? '' : 'disabled'} title="desfazer ${esc(u.prox)} (Ctrl+Z)" aria-label="desfazer">↩</button>
+      <button class="btn sm ico" data-act="refazer" ${u.redo ? '' : 'disabled'} title="refazer ${esc(u.proxRedo)} (Ctrl+Y)" aria-label="refazer">↪</button>
+      <button class="btn sm ico" data-act="tema-troca" title="dia / noite" aria-label="trocar dia e noite">${document.documentElement.dataset.mode === 'night' ? '☾' : '☀'}</button>
+    </span>`;
+}
+function abas(r) {
+  const href = (a) => (a.id === 'mes' && r.aba === 'ano' ? `#mes/${r.arg}-${thisMonth().slice(5)}` : a.id === 'ano' && r.aba === 'mes' ? `#ano/${r.arg.slice(0, 4)}` : `#${a.id}`);
+  const links = (cls) => ABAS.map((a) => `<a class="${cls} tab-${a.id} ${a.id === r.aba ? 'on' : ''}" href="${href(a)}" ${a.id === r.aba ? 'aria-current="page"' : ''}><span class="ico" aria-hidden="true">${a.ico}</span> ${a.nome}</a>`).join('');
+  $('#tabs').innerHTML = S.d ? links('tab') : '';
+  $('#bottom').innerHTML = S.d ? links('bt') : '';
+}
+
+/* ───── render: a tela inteira de novo, guardando foco, texto e rolagem ───── */
+let renderPendente = false;
+export function render() {
+  if (renderPendente) return;
+  renderPendente = true;
+  requestAnimationFrame(() => { renderPendente = false; renderJa(); });
+}
+function renderJa() {
+  const main = $('#main'), r = rota();
+  /* guarda o que estava digitado no formulário de lançar e onde estava o cursor */
+  const ativo = document.activeElement, guardado = {};
+  for (const el of main.querySelectorAll('[data-keep]')) guardado[el.name] = el.value;
+  const focoNome = ativo && main.contains(ativo) ? (ativo.name || ativo.dataset.uiInput || '') : '';
+  const sel = focoNome && ativo.selectionStart != null ? [ativo.selectionStart, ativo.selectionEnd] : null;
+  const rolagem = window.scrollY;
+
+  aplicarTema();
+  topo();
+  abas(r);
+  document.body.dataset.aba = S.d ? r.aba : 'boas';
+  if (!S.d) main.innerHTML = renderBoasVindas();
+  else if (r.aba === 'ano') main.innerHTML = renderAno(r.arg);
+  else if (r.aba === 'ajustes') main.innerHTML = renderAjustes();
+  else main.innerHTML = renderMes(r.arg);
+
+  for (const [k, v] of Object.entries(guardado)) { const el = main.querySelector(`[data-keep][name="${k}"]`); if (el && !el.value) el.value = v; }
+  if (focoNome) {
+    const el = main.querySelector(`[name="${focoNome}"], [data-ui-input="${focoNome}"]`);
+    if (el) { el.focus({ preventScroll: true }); if (sel && el.setSelectionRange) try { el.setSelectionRange(...sel); } catch { /* campo sem seleção */ } }
+  }
+  window.scrollTo(0, rolagem);
+}
+
+/* ───── formulário de lançar: mostra/esconde as partes de gasto conforme o lado ───── */
+function ladoDoForm(form) {
+  const lado = form.querySelector('[name="lado"]:checked')?.value || 'gasto';
+  form.dataset.lado = lado;
+  return lado;
+}
+
+/* ───── cliques ───── */
+const ACTIONS = {
+  desfazer() { const l = A.desfazer(); if (l) toast(`↩ desfeito: ${esc(l)}`); },
+  refazer() { const l = A.refazer(); if (l) toast(`↪ refeito: ${esc(l)}`); },
+  'tema-troca'() { setTema(document.documentElement.dataset.mode === 'night' ? 'dia' : 'noite'); },
+  fechar() { closeModal(); },
+  ordem(el) { ui.set('ordem', el.dataset.v); render(); },
+  editar(el) {
+    const l = S.d.lanc.find((x) => x.id === el.dataset.id);
+    if (l) openModal(janelaEditar(l, S.d));
+  },
+  categorizar(el) { abrirCategoria(el.dataset.id); },
+  async apagar(el) {
+    const l = S.d.lanc.find((x) => x.id === el.dataset.id);
+    if (!l) return;
+    let todas = false;
+    if (l.parc && l.parc.n < l.parc.de) {
+      const v = await escolher('APAGAR PARCELA', `${l.nome}: parcela ${l.parc.n} de ${l.parc.de}.`, [
+        { v: 'uma', label: 'SÓ ESTA' }, { v: 'todas', label: 'ESTA E AS PRÓXIMAS', cls: 'danger' }]);
+      if (!v) return;
+      todas = v === 'todas';
+    } else if (!(await ask('APAGAR?', `${l.nome} · ${brl(l.valor)}`, 'APAGAR', true))) return;
+    closeModal();
+    const n = A.apagar(l.id, todas);
+    if (n) toast(`${n > 1 ? n + ' lançamentos apagados' : 'apagado'} · <u>desfazer</u> no ↩`);
+  },
+  repetir(el) {
+    const l = S.d.lanc.find((x) => x.id === el.dataset.id);
+    if (!l) return;
+    const m = addMes(l.mes, 1);
+    A.repetir(l.id, m);
+    closeModal();
+    toast(`repetido em <a href="#mes/${m}">${m.slice(5)}/${m.slice(0, 4)}</a>`, 'good');
+  },
+  'banco-limpa'() { A.setBanco(rota().arg, null); },
+  'cat-del': async (el) => {
+    const { lado, cat } = el.dataset;
+    if (await ask(`APAGAR ${cat}?`, 'Os lançamentos e as palavras dessa categoria vão para OUTROS.', 'APAGAR', true)) A.delCat(lado, cat);
+  },
+  'pal-del'(el) { A.delPalavra(el.dataset.lado, el.dataset.p); },
+  'dic-lado'(el) { ui.set('dic-lado', el.dataset.v); render(); },
+  reclass() { const n = A.reclassificar(false); toast(n ? `${n} lançamento(s) ganharam categoria` : 'nada para mudar'); },
+  baixar() { gravarJa(); baixar(); toast('backup baixado', 'good'); },
+  async restaurar(el) {
+    if (!(await ask('RESTAURAR ESTA CÓPIA?', 'Os dados de agora são guardados numa cópia antes (dá para voltar).', 'RESTAURAR'))) return;
+    const r = restaurar(el.dataset.k);
+    toast(r.ok ? `restaurado: ${r.n} lançamentos` : r.erro, r.ok ? 'good' : 'bad');
+    render();
+  },
+  async 'apagar-tudo'() {
+    if (!(await ask('APAGAR TUDO?', 'Apaga os dados deste aparelho. Uma cópia fica em CÓPIAS AUTOMÁTICAS. Baixe um backup antes.', 'APAGAR TUDO', true))) return;
+    trocarTudo(null, 'apagar');
+    try { localStorage.removeItem('financas:dados'); } catch { /* nada */ }
+    A.limparHistorico();
+    location.hash = '#mes';
+    render();
+  },
+};
+
+/* ───── formulários ───── */
+const FORMS = {
+  lancar(f, form) {
+    const lado = ladoDoForm(form), valor = parseValor(f.valor);
+    if (!valor || valor <= 0) { toast('Valor inválido. Ex.: 23,90', 'bad'); form.valor.focus(); return; }
+    const m = rota().arg;
+    const ids = A.lancar({ mes: m, lado, nome: f.nome, valor, pg: f.pg, tipo: f.tipo, cat: f.cat, data: f.data, nota: f.nota, parcelas: +f.parcelas || 1 });
+    if (!ids.length) return;
+    ui.set('form', { lado, pg: f.pg, tipo: f.tipo });
+    form.reset();
+    for (const el of form.querySelectorAll('[data-keep]')) el.value = '';
+    const l = S.d.lanc.find((x) => x.id === ids[0]);
+    toast(`${lado === 'ganho' ? '+' : '−'} ${brl(valor)} ${esc(l.nome)}${ids.length > 1 ? ` · ${ids.length} parcelas` : ''}`, 'good');
+    renderJa();
+    $('#main [name="nome"]')?.focus({ preventScroll: true });
+    if (!l.cat && lado === 'gasto') abrirCategoria(l.id);
+  },
+  editar(f, form) {
+    const valor = parseValor(f.valor);
+    if (!valor || valor <= 0) { toast('Valor inválido.', 'bad'); return; }
+    const lado = f.lado === 'ganho' ? 'ganho' : 'gasto';
+    const campos = { lado, nome: f.nome, valor, mes: f.mes, cat: f.cat, data: f.data, nota: f.nota };
+    if (lado === 'gasto') Object.assign(campos, { pg: f.pg || '', tipo: f.tipo || '' });
+    A.editar(form.dataset.id, campos, !!f.todas);
+    closeModal();
+  },
+  categoria(f, form, quem) {
+    const cat = quem?.value;
+    const l = S.d.lanc.find((x) => x.id === form.dataset.id);
+    if (!l || !cat) return;
+    A.editar(l.id, { cat }, !!l.parc);
+    if (f.palavra?.trim()) A.aprender(l.lado, f.palavra, cat);
+    closeModal();
+    toast(f.palavra?.trim() ? `aprendi: ${esc(f.palavra.trim().toUpperCase())} → ${esc(cat)}` : `categoria: ${esc(cat)}`, 'good');
+  },
+  banco(f) {
+    if (!String(f.saldo).trim()) { A.setBanco(rota().arg, null); return; }
+    const v = parseValor(f.saldo);
+    if (v == null) { toast('Saldo inválido. Ex.: 1.234,56', 'bad'); return; }
+    A.setBanco(rota().arg, v);
+  },
+  comeco(f) {
+    const v = parseValor(f.saldo || '0');
+    if (v == null) { toast('Valor inválido.', 'bad'); return; }
+    A.setComeco(f.inicio, v);
+    toast('salvo', 'good');
+  },
+  'cat-add'(f, form) { if (!A.addCat(form.dataset.lado, f.nome)) toast('Essa categoria já existe.', 'bad'); },
+  palavra(f, form) {
+    if (A.aprender(form.dataset.lado, f.palavra, f.cat)) toast(`aprendi: ${esc(f.palavra.toUpperCase())} → ${esc(f.cat)}`, 'good');
+  },
+  comecar(f) {
+    const v = parseValor(f.saldo || '0');
+    if (v == null) { toast('Valor inválido. Ex.: 1.500,00', 'bad'); return; }
+    const d = dadosNovos(isMes(f.inicio) ? f.inicio : thisMonth());
+    d.ajustes.saldoInicial = v;
+    d.criadoEm = new Date().toISOString();
+    d.id = uid('f');
+    A.migrar(d);
+    trocarTudo(d, 'comecar');
+    A.limparHistorico();
+    location.hash = '#mes/' + thisMonth();
+    render();
+  },
+};
+
+function abrirCategoria(id) {
+  const l = S.d.lanc.find((x) => x.id === id);
+  if (l) openModal(janelaCategoria(l, S.d, R.palavraChave(l.nome)));
+}
+
+/* ───── ligações de eventos (um ouvinte para tudo) ───── */
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-act]');
+  if (!el || el.disabled) return;
+  const fn = ACTIONS[el.dataset.act];
+  if (!fn) return;
+  e.preventDefault();
+  fn(el);
+});
+document.addEventListener('submit', (e) => {
+  const form = e.target.closest('[data-form]');
+  if (!form) return;
+  e.preventDefault();
+  const fn = FORMS[form.dataset.form];
+  if (!fn) return;
+  const fd = new FormData(form), f = {};
+  for (const [k, v] of fd.entries()) f[k] = typeof v === 'string' ? v : '';
+  fn(f, form, e.submitter);
+});
+document.addEventListener('change', async (e) => {
+  const t = e.target;
+  const form = t.closest('form');
+  if (t.name === 'lado' && form) ladoDoForm(form);
+  if (t.closest('[data-act-change="tema"]') && t.name === 'tema') setTema(t.value);
+  if (t.dataset.actChange === 'importar' && t.files?.[0]) {
+    const temDados = !!S.d?.lanc?.length;
+    if (temDados && !(await ask('IMPORTAR BACKUP?', 'Os dados de agora são trocados pelos do arquivo. Uma cópia dos atuais fica guardada.', 'IMPORTAR'))) { t.value = ''; return; }
+    const r = await importarArquivo(t.files[0]);
+    t.value = '';
+    toast(r.ok ? `importado: ${r.n} lançamentos` : r.erro, r.ok ? 'good' : 'bad');
+    if (r.ok && !location.hash.startsWith('#mes')) location.hash = '#mes';
+    render();
+  }
+});
+document.addEventListener('toggle', (e) => { const d = e.target; if (d.dataset?.ui) ui.set(d.dataset.ui, d.open); }, true);
+let buscaT = 0;
+document.addEventListener('input', (e) => {
+  const k = e.target.dataset?.uiInput;
+  if (!k) return;
+  clearTimeout(buscaT);
+  buscaT = setTimeout(() => { ui.set(k, e.target.value); render(); }, 200);
+});
+document.addEventListener('keydown', (e) => {
+  const mod = e.ctrlKey || e.metaKey;
+  if (e.key === 'Escape' && modalAberto()) { closeModal(); return; }
+  const digitando = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '');
+  if (mod && !digitando && e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); ACTIONS.desfazer(); }
+  if (mod && !digitando && (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey))) { e.preventDefault(); ACTIONS.refazer(); }
+});
+window.addEventListener('hashchange', () => { closeModal(); window.scrollTo(0, 0); render(); });
+
+/* ───── abrir o app ───── */
+function startup() {
+  carregar();
+  if (S.d) {
+    const rodou = A.migrar(S.d);
+    if (rodou.length) gravarJa();
+    copiaDoDia();
+  }
+  A.onMudou(() => render());
+  onStatus(() => topo());
+  render();
+  if (status.erro) toast(esc(status.erro), 'bad');
+  /* troca o tema automático na virada das 6 h / 18 h sem recarregar */
+  setInterval(aplicarTema, 5 * 60 * 1000);
+}
+startup();

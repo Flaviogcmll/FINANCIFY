@@ -1,7 +1,7 @@
 # FINANÇAS — guia rápido para quem for mexer no código
 
 App de controle financeiro pessoal, irmão do GAMIFY (mesmo dono, mesmo jeito de construir).
-Ainda não tem código: a 1ª rodada começa lendo a planilha do dono e mostrando um PLANO.
+Substitui a planilha de Excel do dono (um bloco por mês, uma aba por ano). Visual igual ao GAMIFY, sem gamificação.
 
 **Leia antes de tudo `LICOES_DO_GAMIFY.md`**: o que deu certo e errado no app irmão (estrutura, dados, Drive, testes, velocidade).
 
@@ -33,13 +33,41 @@ Ainda não tem código: a 1ª rodada começa lendo a planilha do dono e mostrand
 - Trocar TODOS os dados de uma vez (importar, restaurar, Drive): guarde antes uma cópia do estado atual.
 - Dinheiro: guardar em CENTAVOS (número inteiro), nunca em número com vírgula (0,1 + 0,2 ≠ 0,3).
 
+## Decisões do dono (rodada 1)
+- Compra no crédito entra no MÊS DA FATURA (o app só marca C/D; não calcula fatura).
+- Parcelado: lança uma vez com o valor da PARCELA e o nº de parcelas; o app cria uma linha por mês (`parc: {g, n, de}`).
+- Categoria automática por palavra (dicionário `d.dic`); nome desconhecido → o app pergunta uma vez e aprende.
+- TIPO do gasto: NECESSÁRIO / BESTEIRA / MULHER (`tipo: 'NEC'|'BES'|'MUL'`). Ganho não tem tipo.
+- Saldo real do banco digitado no mês vale como a sobra do mês (igual à planilha) e mostra a diferença.
+- Histórico 2025–2026 da planilha: Claude gera um arquivo de importação FORA do repositório (rodada 2).
+- Consultor financeiro: regras fixas dentro do app, offline (rodada 4) + análise do Claude no chat quando o dono pedir.
+- Publicação: decidir depois.
+
+## Mapa do código (`js/`)
+- `app.js` — abre o app, rotas `#mes/AAAA-MM` · `#ano/AAAA` · `#ajustes`, cliques (`data-act` → `ACTIONS`), formulários (`data-form` → `FORMS`),
+  `render()` (redesenha tudo e devolve o que estava digitado/foco/rolagem), tema dia/noite (`financas-ui:tema`, fora dos dados).
+- `store.js` — `S.d` = todos os dados (chave `financas:dados`). `salvar()` grava 0,4 s depois. `trocarTudo()` = ÚNICA porta para trocar
+  tudo (guarda `financas-bak:antes-*` antes). `copiaDoDia()` = `financas-bak:AAAA-MM-DD` (7 dias). `ui.get/set` = preferências de tela (`financas-ui:*`).
+- `acoes.js` — porta da frente das ações (`js/acoes/`: nucleo → lancamentos → ajustes, nessa ordem; cada um só importa dos de antes).
+  `nucleo.js`: `commit(label, fn)`, desfazer/refazer, `MIGRACOES` (nome registrado em `d.migracoes`).
+- `regras.js` — porta da frente das regras PURAS (`js/regras/base.js`): `classificar`, `resumos` (todos os meses numa passada, cache por `S._epoch`),
+  `resumoMes`, `resumoAno`, parcelas que ainda vêm.
+- `views/` — `mes.js` (lançar, lista, resumo, banco, categorias, janelas de editar/categoria), `ano.js` (12 meses + totais), `ajustes.js` (+ boas-vindas).
+- `ui.js` — janela (`openModal`, `escolher`, `ask`), avisos (`toast`), peças (`seg`, `barra`). `util.js` — datas, meses, dinheiro (`parseValor`, `brl`), `norm`.
+- `padrao.js` — categorias, tipos e dicionário GENÉRICO de começo (nada pessoal). `backup.js` — baixar/importar/restaurar.
+- Formato do lançamento: `{ id, mes, lado:'gasto'|'ganho', nome, valor (centavos), pg:'C'|'D'|'', tipo, cat, data, nota, parc? }`.
+
 ## Rodar e testar
 ```bash
 python3 -m http.server 8080
+node tools/teste-regras.mjs                  # contas puras
+node tools/teste-fumaca.js [pasta-das-fotos] # app inteiro no Playwright, 390 px e 1366 px, data congelada
 ```
-Abrir `http://localhost:8080`. Checar sintaxe: `node --check js/arquivo.js`.
-Playwright já vem instalado no ambiente do Claude: abrir cada tela em 390 px e 1366 px e conferir
-nenhum erro no console e `scrollWidth <= clientWidth`. Congelar a data nos testes.
+Abrir `http://localhost:8080` (data congelada: `?d=AAAA-MM-DD`). Checar sintaxe: `node --check js/arquivo.js`.
+O service worker não liga em `localhost` (para não atrapalhar os testes).
+
+## Versões
+- 1.0 — esqueleto (commit/desfazer/migrações/backup/offline), telas MÊS, ANO e AJUSTES, parcelas, categoria que aprende, conferência com o banco.
 
 ## Armadilhas (herdadas do GAMIFY)
 - Comentário `//` no meio de uma linha comprida engole o resto: use `/* */`.

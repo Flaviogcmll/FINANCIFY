@@ -3,7 +3,7 @@
 App de controle financeiro pessoal. HTML + CSS + JavaScript puro, sem build e sem servidor.
 Os dados ficam só no aparelho (e numa cópia no Google Drive do dono), nunca no repositório.
 
-Estado: começando. As regras de trabalho estão no `CLAUDE.md`.
+Estado: versão 1.0 (telas MÊS, ANO e AJUSTES). As regras de trabalho estão no `CLAUDE.md`.
 
 ## Rodar no computador
 

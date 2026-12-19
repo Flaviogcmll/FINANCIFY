@@ -1,0 +1,11 @@
+CRÉDITOS — FINANÇAS
+
+Fonte dos títulos: Jersey 10
+  Copyright 2023 The Soft Type Project Authors (https://github.com/scfried/soft-type-jersey)
+  Licença: SIL Open Font License 1.1 (texto completo em assets/fonts/OFL.txt).
+  Arquivos: assets/fonts/jersey10-latin.woff2 e jersey10-latin-ext.woff2 (subconjuntos do Google Fonts, sem modificação).
+
+Fonte do texto: Roboto Mono (Google Fonts, carregada da internet; Apache License 2.0). Sem internet o app usa a fonte mono do aparelho.
+
+Ícone do app (moeda em pixel art): arte original, gerada por tools/icones.py.
+Padrões de fundo (pontinhos das abas e textura do botão): arte original do app irmão GAMIFY, do mesmo dono.

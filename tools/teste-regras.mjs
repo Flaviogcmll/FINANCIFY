@@ -1,0 +1,38 @@
+// Teste das regras puras (valores INVENTADOS). Rodar: node tools/teste-regras.mjs
+import { parseValor, addMes, brl } from '../js/util.js';
+import * as R from '../js/regras/base.js';
+import { dadosNovos } from '../js/padrao.js';
+let f = 0;
+const eq = (a, b, msg) => { const ok = JSON.stringify(a) === JSON.stringify(b); console.log((ok ? '  ✓ ' : '  ✗ ') + msg + (ok ? '' : ` → ${JSON.stringify(a)} ≠ ${JSON.stringify(b)}`)); if (!ok) f++; };
+
+console.log('valores digitados → centavos');
+eq(parseValor('1.234,56'), 123456, '1.234,56'); eq(parseValor('205'), 20500, '205'); eq(parseValor('205,5'), 20550, '205,5');
+eq(parseValor('205.50'), 20550, '205.50'); eq(parseValor('1.500'), 150000, '1.500 = mil e quinhentos'); eq(parseValor('R$ 12'), 1200, 'R$ 12');
+eq(parseValor('0,1'), 10, '0,1'); eq(parseValor('abc'), null, 'abc = inválido'); eq(parseValor(''), null, 'vazio');
+eq(brl(10 + 20), 'R$ 0,30', '0,10 + 0,20 = 0,30 (centavos inteiros)');
+console.log('meses');
+eq(addMes('2026-12', 1), '2027-01', 'dez + 1 = jan'); eq(addMes('2026-01', -1), '2025-12', 'jan − 1 = dez'); eq(addMes('2026-11', 14), '2028-01', '+14');
+console.log('categoria automática');
+const d = dadosNovos('2026-01');
+eq(R.classificar(d, 'iFood pizza', 'gasto'), 'COMIDA FORA', 'iFood pizza'); eq(R.classificar(d, 'Açaí', 'gasto'), 'COMIDA FORA', 'Açaí (acento)');
+eq(R.classificar(d, 'mercadinho', 'gasto'), '', 'mercadinho não é MERCADO (palavra inteira)'); eq(R.classificar(d, 'xyz', 'gasto'), '', 'desconhecido = vazio');
+d.dic.gasto.push({ p: 'MERCADO LIVRE', c: 'COMPRAS' });
+eq(R.classificar(d, 'Mercado Livre fone', 'gasto'), 'COMPRAS', 'a palavra mais comprida vence (MERCADO LIVRE > MERCADO)');
+eq(R.classificar(d, 'projeto loja', 'ganho'), 'PROJETOS', 'ganho: projeto'); eq(R.palavraChave('carro do meu pai'), 'CARRO', 'palavra-chave');
+console.log('sobra, banco e parcelas');
+d.ajustes.saldoInicial = 100000;
+d.lanc.push({ id: 'a', mes: '2026-01', lado: 'ganho', nome: 'X', valor: 300000, cat: 'PROJETOS' });
+d.lanc.push({ id: 'b', mes: '2026-01', lado: 'gasto', nome: 'Y', valor: 50000, tipo: 'BES', pg: 'C', cat: 'COMPRAS' });
+for (let i = 0; i < 3; i++) d.lanc.push({ id: 'p' + i, mes: addMes('2026-02', i), lado: 'gasto', nome: 'Z', valor: 10000, pg: 'C', cat: 'COMPRAS', parc: { g: 'g1', n: i + 1, de: 3 } });
+let r = R.resumoMes(d, '2026-01');
+eq([r.inicio, r.entrou, r.saiu, r.sobra, r.best, r.cred], [100000, 300000, 50000, 350000, 50000, 50000], 'janeiro');
+r = R.resumoMes(d, '2026-02');
+eq([r.inicio, r.sobra, r.parcVem], [350000, 340000, 20000], 'fevereiro: sobra passa, parcelas que vêm = 2 × 100');
+d.banco['2026-02'] = 330000;
+r = R.resumoMes(d, '2026-02');
+eq([r.sobra, r.diff], [330000, -10000], 'saldo do banco vale como sobra e mostra a diferença');
+eq(R.resumoMes(d, '2026-03').inicio, 330000, 'março começa do saldo do banco');
+eq(R.resumoMes(d, '2025-06').sobra, 100000, 'mês antes do início = saldo inicial');
+const a = R.resumoAno(d, 2026);
+eq([a.tot.entrou, a.tot.saiu, a.tot.ativos], [300000, 80000, 4], 'ano: totais');
+console.log(f ? `\n${f} FALHA(S)` : '\nTUDO OK'); process.exit(f ? 1 : 0);
